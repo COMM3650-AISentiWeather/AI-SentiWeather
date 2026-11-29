@@ -15,8 +15,8 @@
   --chip: #eaece2;
 
   --glass-bg: rgba(255, 255, 255, .52);
-  --glass-a: rgba(255, 255, 255, .46);
-  --glass-b: rgba(255, 255, 255, .16);
+  --glass-a: rgba(255, 255, 255, .33);
+  --glass-b: rgba(255, 255, 255, .08);
   --glass-brd: rgba(16, 44, 38, .10);
   --glass-shadow: 0 30px 70px rgba(16, 44, 38, .13);
   --glass-inner: inset 0 1px 0 rgba(255, 255, 255, .72);
@@ -44,7 +44,7 @@
   --orb-a: #f6a582;
   --orb-b: #8fb8e8;
   --orb-c: #b7b6f0;
-  --orb-opacity: .7;
+  --orb-opacity: .85;
 
   --serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
   --sans: -apple-system, "Helvetica Neue", Inter, Arial, sans-serif;
@@ -161,10 +161,10 @@ select:focus-visible {
 .aurora::after {
   content: "";
   position: absolute;
-  left: 16vw;
-  right: 16vw;
-  bottom: -14vh;
-  height: 42vh;
+  left: 10vw;
+  right: 10vw;
+  bottom: 4vh;
+  height: 46vh;
   border-radius: 50%;
   background: radial-gradient(closest-side, var(--orb-a) 0%, transparent 72%);
   filter: blur(clamp(50px, 7vw, 100px));
@@ -243,16 +243,12 @@ nav a:hover { color: var(--ink) }
   white-space: nowrap;
 }
 
-.brand i {
-  border-radius: 50%;
-  width: 28px;
-  height: 28px;
-  display: grid;
-  place-content: center;
-  background: var(--ink);
-  color: var(--bg);
-  font: bold 20px Georgia;
-  font-style: normal;
+.brand-mark {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  display: block;
+  box-shadow: 0 6px 16px rgba(8, 24, 30, .28), inset 0 0 0 1px rgba(255, 255, 255, .12);
 }
 
 /* ---------- glass ---------- */
@@ -262,11 +258,12 @@ nav a:hover { color: var(--ink) }
   background: linear-gradient(155deg, var(--glass-a) 0%, var(--glass-b) 62%, var(--glass-a) 100%);
   border: 1px solid var(--glass-brd);
   border-radius: 30px;
-  backdrop-filter: blur(42px) saturate(185%);
-  -webkit-backdrop-filter: blur(42px) saturate(185%);
+  backdrop-filter: blur(60px) saturate(200%);
+  -webkit-backdrop-filter: blur(60px) saturate(200%);
   box-shadow:
-    0 1px 0 rgba(255, 255, 255, .9) inset,
-    0 0 0 1px rgba(255, 255, 255, .35) inset,
+    0 1px 0 rgba(255, 255, 255, .95) inset,
+    0 0 0 1px rgba(255, 255, 255, .45) inset,
+    0 -18px 40px rgba(16, 44, 38, .05) inset,
     var(--glass-shadow);
   overflow: hidden;
   isolation: isolate;
@@ -399,8 +396,8 @@ nav a:hover { color: var(--ink) }
   background: var(--glass-bg);
   border: 1px solid var(--glass-brd);
   box-shadow: var(--glass-shadow), var(--glass-inner);
-  backdrop-filter: blur(18px) saturate(160%);
-  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  backdrop-filter: blur(26px) saturate(180%);
+  -webkit-backdrop-filter: blur(26px) saturate(180%);
   transition: transform .4s cubic-bezier(.2, .7, .3, 1), box-shadow .4s ease;
 }
 
@@ -464,8 +461,8 @@ a.tile:hover { box-shadow: 0 26px 56px rgba(16, 44, 38, .22), var(--glass-inner)
   border-radius: 50% / 42%;
   border: 0;
   background: linear-gradient(158deg, var(--lens-a) 0%, transparent 58%, var(--lens-b) 100%);
-  backdrop-filter: blur(34px) saturate(150%);
-  -webkit-backdrop-filter: blur(34px) saturate(150%);
+  backdrop-filter: blur(46px) saturate(170%);
+  -webkit-backdrop-filter: blur(46px) saturate(170%);
   box-shadow: none;
   mask-image: radial-gradient(closest-side, #000 58%, transparent 100%);
   -webkit-mask-image: radial-gradient(closest-side, #000 58%, transparent 100%);
@@ -941,8 +938,8 @@ main.page {
   border-radius: 28px;
   border: 1px solid var(--glass-brd);
   background: var(--glass-bg);
-  backdrop-filter: blur(24px) saturate(160%);
-  -webkit-backdrop-filter: blur(24px) saturate(160%);
+  backdrop-filter: blur(34px) saturate(180%);
+  -webkit-backdrop-filter: blur(34px) saturate(180%);
   box-shadow: var(--glass-shadow), var(--glass-inner);
   padding: clamp(16px, 3vw, 34px);
   min-height: clamp(320px, 42vh, 470px);
@@ -1079,8 +1076,8 @@ main.page {
   border: 1px solid var(--glass-brd);
   border-radius: 20px 24px 20px 24px;
   background: var(--glass-bg);
-  backdrop-filter: blur(24px) saturate(160%);
-  -webkit-backdrop-filter: blur(24px) saturate(160%);
+  backdrop-filter: blur(34px) saturate(180%);
+  -webkit-backdrop-filter: blur(34px) saturate(180%);
   box-shadow: var(--glass-shadow), var(--glass-inner);
   padding: 12px clamp(14px, 2vw, 22px);
   display: flex;
@@ -1173,8 +1170,8 @@ main.page {
   border: 1px solid var(--glass-brd);
   border-radius: 18px;
   background: var(--glass-bg);
-  backdrop-filter: blur(20px) saturate(160%);
-  -webkit-backdrop-filter: blur(20px) saturate(160%);
+  backdrop-filter: blur(30px) saturate(180%);
+  -webkit-backdrop-filter: blur(30px) saturate(180%);
   box-shadow: var(--glass-inner);
   margin-bottom: 18px;
   font-size: .86rem;

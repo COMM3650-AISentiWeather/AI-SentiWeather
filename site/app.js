@@ -847,6 +847,28 @@ function bucket(d) {
   return d;
 }
 
+const GRAIN_PAD = { Day: 86400000, Week: 7 * 86400000, Month: 15 * 86400000 };
+
+/* Month ticks have to be pinned to month starts: at an automatic interval
+   several ticks land in the same month and all render as "Oct 2026".
+   A short window can also collapse to a single bucket ("Month" over one week),
+   and Plotly then falls back to millisecond ticks around that lone date, which
+   reads as a frozen chart. Pad a single bucket and pin the tick interval. */
+function bucketAxis(xs, grain) {
+  const axis = { type: "date" };
+  if (grain === "Month") {
+    axis.dtick = "M1";
+    axis.tickformat = "%b %Y";
+  }
+  if (xs.length > 1) return axis;
+  const at = Date.parse((xs[0] || "") + "T00:00:00Z");
+  if (!Number.isFinite(at)) return axis;
+  const pad = GRAIN_PAD[grain] || GRAIN_PAD.Day;
+  axis.range = [new Date(at - pad).toISOString(), new Date(at + pad).toISOString()];
+  if (!axis.dtick) axis.dtick = pad;
+  return axis;
+}
+
 function makeChart(parent, traces, overrides = {}) {
   const div = el("div", null, "plot");
   parent.append(div);
@@ -1009,6 +1031,7 @@ function renderReport() {
   const dates = bounds(preset);
   if (!dates) return;
   const basis = cs.size > 1 ? "company" : "platform";
+  const grain = $("grain")?.value || "Day";
   const options = basis === "company" ? [...cs] : [...ps];
   const kind = $("kind")?.value || "all";
   selectedRows = data.rows.filter(r =>
@@ -1065,7 +1088,7 @@ function renderReport() {
     }
     if (i === 0 || i === 3) {
       tasks.push(makeChart(panel, line(i === 0 ? "count" : "score"), {
-        xaxis: { type: "date" },
+        xaxis: bucketAxis(xs, grain),
         yaxis: i === 0
           ? { rangemode: "tozero", title: { text: "Items" } }
           : { range: [-1, 1], title: { text: "Mean score" } }

@@ -25,8 +25,8 @@
 <link rel="icon" href="./icons/brand.svg" type="image/svg+xml">
 <link rel="icon" href="./icons/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
-<link rel="stylesheet" href="./style.css?v=20261130e">
-<script defer src="./app.js?v=20261130e"></script>
+<link rel="stylesheet" href="./style.css?v=20261130f">
+<script defer src="./app.js?v=20261130f"></script>
 </head>
 <body data-page="home">
 
@@ -138,11 +138,12 @@
         <button type="button" class="latest" id="latestWindow">Latest</button>
       </div>
       <p class="next-update" id="nextUpdate">
-        <span>Daily update scheduled for</span>
+        <span>The next data collection starts at</span>
         <span class="nu-at" id="nextAt">00:05 Hong Kong time (UTC+8)</span>
-        <span>&middot; next in</span>
+        <span>&middot; in</span>
         <span class="nu-clock" id="nextClock">--:--:--</span>
       </p>
+      <p class="update-note">Because of API rate limits, please be patient while the new results come in.</p>
     </div>
     <div class="instrument">
       <canvas id="gauge" width="560" height="265" aria-hidden="true"></canvas>

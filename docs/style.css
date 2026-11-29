@@ -751,6 +751,16 @@ html[data-theme="dark"] .title-block h1 .ai-mark {
   letter-spacing: .012em;
 }
 
+.weather-copy p.update-note {
+  margin-top: .38em;
+  max-width: 100%;
+  color: var(--muted);
+  opacity: .55;
+  font-size: .68rem;
+  line-height: 1.45;
+  letter-spacing: .012em;
+}
+
 .next-update .nu-clock {
   font-variant-numeric: tabular-nums;
   letter-spacing: .04em;

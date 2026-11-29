@@ -61,11 +61,13 @@
   -webkit-font-smoothing: antialiased;
 }
 
-@media (prefers-color-scheme: dark) {
-  .tile img.mono, .blob img.mono { filter: invert(1) brightness(1.1) }
-  :root { --pos: #63d3bf; --neg: #ef8d9a; --neu: #e2c47e }
+/* dark theme, applied through the toggle (html[data-theme]) */
+html[data-theme="dark"] .tile img.mono,
+html[data-theme="dark"] .blob img.mono { filter: invert(1) brightness(1.1)}
 
-  :root {
+:root[data-theme="dark"] { --pos: #63d3bf; --neg: #ef8d9a; --neu: #e2c47e}
+
+:root[data-theme="dark"] {
     --ink: #e8f4f0;
     --muted: #9cb4ae;
     --line: #22343a;
@@ -101,9 +103,9 @@
     --orb-a: #c2492a;
     --orb-b: #2f63b8;
     --orb-c: #5b4fa8;
-    --orb-opacity: .58;
-  }
-}
+    --orb-opacity: .58;}
+
+
 
 * { box-sizing: border-box }
 
@@ -243,6 +245,49 @@ nav a:hover { color: var(--ink) }
   white-space: nowrap;
 }
 
+.theme-toggle {
+  position: relative;
+  width: 30px;
+  height: 30px;
+  margin-right: 2px;
+  display: grid;
+  place-content: center;
+  border: 1px solid var(--glass-brd);
+  border-radius: 50%;
+  background: var(--glass-bg);
+  backdrop-filter: blur(16px) saturate(180%);
+  -webkit-backdrop-filter: blur(16px) saturate(180%);
+  box-shadow: var(--glass-inner), 0 4px 12px rgba(16, 44, 38, .08);
+  color: var(--ink);
+  cursor: pointer;
+  transition: transform .3s cubic-bezier(.34, 1.4, .64, 1), background .25s ease, border-color .25s ease;
+}
+
+.theme-toggle:hover {
+  transform: rotate(14deg) scale(1.06);
+  border-color: color-mix(in srgb, var(--ink) 22%, transparent);
+}
+
+.theme-toggle:active { transform: scale(.94) }
+
+.theme-toggle svg {
+  grid-area: 1 / 1;
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: opacity .25s ease, transform .4s cubic-bezier(.34, 1.4, .64, 1);
+}
+
+.theme-toggle .t-sun { opacity: 1; transform: rotate(0) scale(1) }
+.theme-toggle .t-moon { opacity: 0; transform: rotate(-45deg) scale(.55) }
+
+html[data-theme="dark"] .theme-toggle .t-sun { opacity: 0; transform: rotate(45deg) scale(.55) }
+html[data-theme="dark"] .theme-toggle .t-moon { opacity: 1; transform: rotate(0) scale(1) }
+
 .brand-mark {
   width: 30px;
   height: 30px;
@@ -291,9 +336,10 @@ nav a:hover { color: var(--ink) }
   background-size: 180px 180px;
 }
 
-@media (prefers-color-scheme: dark) {
-  .grain { opacity: .075; mix-blend-mode: soft-light }
-}
+/* dark theme, applied through the toggle (html[data-theme]) */
+html[data-theme="dark"] .grain { opacity: .075; mix-blend-mode: soft-light}
+
+
 
 /* ---------- home stage ---------- */
 
@@ -501,12 +547,12 @@ a.tile:hover { box-shadow: 0 26px 56px rgba(16, 44, 38, .22), var(--glass-inner)
   text-shadow: 0 0 18px rgba(127, 203, 233, .38), 0 0 46px rgba(127, 203, 233, .18);
 }
 
-@media (prefers-color-scheme: dark) {
-  .title-block h1 .ai-mark {
+/* dark theme, applied through the toggle (html[data-theme]) */
+html[data-theme="dark"] .title-block h1 .ai-mark {
     color: #a3e2f7;
-    text-shadow: 0 0 22px rgba(163, 226, 247, .35), 0 0 60px rgba(163, 226, 247, .16);
-  }
-}
+    text-shadow: 0 0 22px rgba(163, 226, 247, .35), 0 0 60px rgba(163, 226, 247, .16);}
+
+
 
 .hero-lede {
   color: var(--muted);
@@ -854,11 +900,14 @@ body.mood-positive { --mood: #1c7a6c; --mood-glow: rgba(39, 179, 167, .4) }
 body.mood-negative { --mood: #b2485c; --mood-glow: rgba(196, 84, 102, .38) }
 body.mood-neutral { --mood: #8a7438; --mood-glow: rgba(196, 168, 96, .32) }
 
-@media (prefers-color-scheme: dark) {
-  body.mood-positive { --mood: #63d3bf; --mood-glow: rgba(75, 214, 199, .34) }
-  body.mood-negative { --mood: #ef8d9a; --mood-glow: rgba(239, 141, 154, .3) }
-  body.mood-neutral { --mood: #e2c47e; --mood-glow: rgba(226, 196, 126, .28) }
-}
+/* dark theme, applied through the toggle (html[data-theme]) */
+html[data-theme="dark"] body.mood-positive { --mood: #63d3bf; --mood-glow: rgba(75, 214, 199, .34)}
+
+html[data-theme="dark"] body.mood-negative { --mood: #ef8d9a; --mood-glow: rgba(239, 141, 154, .3)}
+
+html[data-theme="dark"] body.mood-neutral { --mood: #e2c47e; --mood-glow: rgba(226, 196, 126, .28)}
+
+
 
 .readout strong {
   display: block;

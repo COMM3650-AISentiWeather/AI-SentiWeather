@@ -3,8 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#f6f7f1" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#050d12" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f6f7f1">
 <meta name="color-scheme" content="light dark">
 <title>Choose your comparison · AI Sentiweather</title>
 <meta name="description" content="Pick a platform and an AI company to build a comparison report.">
@@ -14,11 +13,20 @@
     document.querySelectorAll("[data-reveal]").forEach(function (el) { el.classList.add("is-in"); });
   }, 2500);
 </script>
+<script>
+  (function () {
+    var saved = null;
+    try { saved = localStorage.getItem("theme"); } catch (e) {}
+    var dark = saved ? saved === "dark"
+      : !!(window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
+    document.documentElement.setAttribute("data-theme", dark ? "dark" : "light");
+  })();
+</script>
 <link rel="icon" href="./icons/brand.svg" type="image/svg+xml">
 <link rel="icon" href="./icons/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
-<link rel="stylesheet" href="./style.css?v=20261130c">
-<script defer src="./app.js?v=20261130c"></script>
+<link rel="stylesheet" href="./style.css?v=20261130d">
+<script defer src="./app.js?v=20261130d"></script>
 </head>
 <body data-page="start">
 
@@ -27,6 +35,10 @@
 <header class="site-head">
 <a class="brand" href="./index.html"><img class="brand-mark" src="./icons/brand.svg" alt="" width="30" height="30"> AI Sentiweather</a>
   <nav aria-label="Main">
+    <button class="theme-toggle" id="themeToggle" type="button" aria-label="Switch to night mode" title="Switch to night mode">
+      <svg class="t-sun" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4.1"/><path d="M12 2.4v2.3M12 19.3v2.3M2.4 12h2.3M19.3 12h2.3M5.2 5.2l1.6 1.6M17.2 17.2l1.6 1.6M18.8 5.2l-1.6 1.6M6.8 17.2l-1.6 1.6"/></svg>
+      <svg class="t-moon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20.4 14.8A8.6 8.6 0 0 1 9.2 3.6a8.6 8.6 0 1 0 11.2 11.2z"/></svg>
+    </button>
     <a href="./index.html">Home</a>
     <a href="report.html">Report</a>
     <a href="https://github.com/COMM3650-AISentiWeather/AI-SentiWeather" target="_blank" rel="noopener noreferrer">GitHub</a>

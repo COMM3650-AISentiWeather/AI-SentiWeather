@@ -679,6 +679,7 @@ function initHome() {
     drawGauge(weather.score, false);
     drawStrip(windowRows().start, windowRows().end);
   };
+  window.__redrawTheme = redraw;
   if (scheme.addEventListener) scheme.addEventListener("change", redraw);
   else if (scheme.addListener) scheme.addListener(redraw);
   let resizeTimer = 0;
@@ -1316,6 +1317,7 @@ function initReport() {
     await lastDraw;
     window.print();
   };
+  window.__redrawTheme = () => renderReport();
   $("png").onclick = () => png().catch(() => {
     if ($("exportStatus")) $("exportStatus").textContent = "PNG export failed. Try again with fewer visible sections.";
   });
@@ -1421,10 +1423,56 @@ function startUpdateCountdown() {
 }
 
 /* ------------------------------------------------------------------ *
+ * day / night switch
+ * ------------------------------------------------------------------ */
+
+function initTheme() {
+  const button = $("themeToggle");
+  const media = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
+  const meta = document.querySelector('meta[name="theme-color"]');
+
+  const apply = (theme, remember) => {
+    document.documentElement.setAttribute("data-theme", theme);
+    if (meta) meta.setAttribute("content", theme === "dark" ? "#050d12" : "#f6f7f1");
+    if (button) {
+      const next = theme === "dark" ? "day" : "night";
+      const label = "Switch to " + next + " mode";
+      button.setAttribute("aria-label", label);
+      button.setAttribute("title", label);
+      button.setAttribute("aria-pressed", theme === "dark" ? "true" : "false");
+    }
+    if (remember) {
+      try { localStorage.setItem("theme", theme); } catch (e) {}
+    }
+    /* canvases and charts sample the CSS variables, so redraw them */
+    requestAnimationFrame(() => {
+      if (window.__redrawTheme) window.__redrawTheme();
+    });
+  };
+
+  const current = document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light";
+  apply(current, false);
+  if (button) {
+    button.addEventListener("click", () => {
+      const now = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+      apply(now, true);
+    });
+  }
+  if (media && media.addEventListener) {
+    media.addEventListener("change", event => {
+      let saved = null;
+      try { saved = localStorage.getItem("theme"); } catch (e) {}
+      if (!saved) apply(event.matches ? "dark" : "light", false);
+    });
+  }
+}
+
+/* ------------------------------------------------------------------ *
  * boot
  * ------------------------------------------------------------------ */
 
 async function init() {
+  initTheme();
   startUpdateCountdown();
   const res = await fetch("./dashboard.json", { cache: "no-store" });
   if (!res.ok) throw new Error("Snapshot unavailable");

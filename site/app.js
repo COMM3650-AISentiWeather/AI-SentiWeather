@@ -840,33 +840,47 @@ function initStart() {
  * report
  * ------------------------------------------------------------------ */
 
-function bucket(d) {
-  const grain = $("grain")?.value || "Day";
+function bucket(d, grain = $("grain")?.value || "Day") {
   if (grain === "Month") return d.slice(0, 7) + "-01";
   if (grain === "Week") return shift(d, -((new Date(d + "T00:00:00Z").getUTCDay() + 6) % 7));
   return d;
 }
 
-const GRAIN_PAD = { Day: 86400000, Week: 7 * 86400000, Month: 15 * 86400000 };
+/* Calendar weeks start on Monday. Periods are clipped to the selected window;
+   the asterisk warns that the value does not represent a complete week/month. */
+function reportPeriods(dates, grain) {
+  const keys = new Set();
+  for (let d = dates[0]; d <= dates[1]; d = shift(d, 1)) keys.add(bucket(d, grain));
+  const display = d => new Date(d + "T00:00:00Z").toLocaleDateString("en-GB", {
+    day: "numeric", month: "short", year: "numeric", timeZone: "UTC"
+  });
+  return [...keys].map(key => {
+    let end = key;
+    if (grain === "Week") end = shift(key, 6);
+    if (grain === "Month") {
+      const d = new Date(key + "T00:00:00Z");
+      end = isoDate(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0));
+    }
+    const from = key < dates[0] ? dates[0] : key;
+    const to = end > dates[1] ? dates[1] : end;
+    const partial = from !== key || to !== end;
+    const span = from === to ? display(from) : display(from) + " – " + display(to);
+    return { key, from, to, partial, label: span + (partial ? " *" : "") };
+  });
+}
 
-/* Month ticks have to be pinned to month starts: at an automatic interval
-   several ticks land in the same month and all render as "Oct 2026".
-   A short window can also collapse to a single bucket ("Month" over one week),
-   and Plotly then falls back to millisecond ticks around that lone date, which
-   reads as a frozen chart. Pad a single bucket and pin the tick interval. */
-function bucketAxis(xs, grain) {
-  const axis = { type: "date" };
-  if (grain === "Month") {
-    axis.dtick = "M1";
-    axis.tickformat = "%b %Y";
-  }
-  if (xs.length > 1) return axis;
-  const at = Date.parse((xs[0] || "") + "T00:00:00Z");
-  if (!Number.isFinite(at)) return axis;
-  const pad = GRAIN_PAD[grain] || GRAIN_PAD.Day;
-  axis.range = [new Date(at - pad).toISOString(), new Date(at + pad).toISOString()];
-  if (!axis.dtick) axis.dtick = pad;
-  return axis;
+function bucketAxis(periods, grain) {
+  if (grain === "Day" && periods.length > 1) return { type: "date" };
+  return {
+    type: "category", categoryorder: "array",
+    categoryarray: periods.map(p => p.key),
+    tickmode: "array", tickvals: periods.map(p => p.key),
+    ticktext: periods.map(p => p.label), automargin: true
+  };
+}
+
+function timelineUsesBars(which, grain, periodCount) {
+  return (which === "count" && grain !== "Day") || periodCount === 1;
 }
 
 function makeChart(parent, traces, overrides = {}) {
@@ -1053,29 +1067,32 @@ function renderReport() {
     Plotly.purge(d);
   });
   parent.replaceChildren();
-  const buckets = new Set();
-  for (let d = dates[0]; d <= dates[1]; d = shift(d, 1)) buckets.add(bucket(d));
-  const xs = [...buckets];
+  const periods = reportPeriods(dates, grain);
+  const xs = periods.map(p => p.key);
   const tasks = [];
   const keyed = groups.map(group => {
     const map = new Map();
     for (const r of group.rows) {
-      const k = bucket(r.date);
+      const k = bucket(r.date, grain);
       if (!map.has(k)) map.set(k, []);
       map.get(k).push(r);
     }
     return map;
   });
-  const line = which => groups.map((g, i) => ({
-    ...data.traces.trend,
-    name: g.name,
-    x: xs,
-    y: xs.map(d => {
-      const b = keyed[i].get(d) || [];
-      return which === "count" ? b.length : avg(b.map(r => r.score).filter(v => v != null));
-    }),
-    connectgaps: false
-  }));
+  const timeline = which => groups.map((g, i) => {
+    const useBars = timelineUsesBars(which, grain, xs.length);
+    const values = xs.map(d => keyed[i].get(d) || []);
+    return {
+      ...(useBars ? { type: "bar" } : data.traces.trend),
+      name: g.name, x: xs,
+      y: values.map(b => which === "count" ? b.length : avg(b.map(r => r.score).filter(v => v != null))),
+      customdata: periods.map((p, j) => [p.from, p.to, values[j].filter(r => r.score != null).length]),
+      hovertemplate: "%{fullData.name}<br>%{customdata[0]} to %{customdata[1]}<br>" +
+        (which === "count" ? "Items: %{y}" : "Mean score: %{y:.2f}<br>Scored items: %{customdata[2]}") + "<extra></extra>",
+      marker: { color: palette()[i] },
+      ...(useBars ? {} : { connectgaps: false })
+    };
+  });
   const count = (g, a) => g.rows.filter(r => r.attitude === a).length;
   for (const [i, name] of sections.entries()) {
     if ($("toggle" + i) && !$("toggle" + i).checked) continue;
@@ -1087,8 +1104,11 @@ function renderReport() {
       continue;
     }
     if (i === 0 || i === 3) {
-      tasks.push(makeChart(panel, line(i === 0 ? "count" : "score"), {
-        xaxis: bucketAxis(xs, grain),
+      if (grain !== "Day") panel.append(el("p", "Grouped by calendar " + grain.toLowerCase() +
+        (grain === "Week" ? " (Monday–Sunday). " : ". ") +
+        "* indicates a partial period within the selected dates.", "small"));
+      tasks.push(makeChart(panel, timeline(i === 0 ? "count" : "score"), {
+        barmode: "group", xaxis: bucketAxis(periods, grain),
         yaxis: i === 0
           ? { rangemode: "tozero", title: { text: "Items" } }
           : { range: [-1, 1], title: { text: "Mean score" } }

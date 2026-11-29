@@ -376,7 +376,7 @@ function saveWeatherState() {
   const bounds = coverageBounds();
   if (bounds && weather.end && weather.end < bounds[1]) params.set("date", weather.end);
   else params.delete("date");
-  if (weather.days !== 7) params.set("days", String(weather.days));
+  if (weather.days !== 1) params.set("days", String(weather.days));
   else params.delete("days");
   const query = params.toString();
   history.replaceState(null, "", location.pathname + (query ? "?" + query : ""));
@@ -667,8 +667,9 @@ function initWeatherControls() {
 
 function initHome() {
   const params = new URLSearchParams(location.search);
-  const wantedDays = +(params.get("days") || 7);
-  weather.days = [1, 7, 30].includes(wantedDays) ? wantedDays : 7;
+  /* the card opens on the latest single day; 7 / 30 stay one click away */
+  const wantedDays = +(params.get("days") || 1);
+  weather.days = [1, 7, 30].includes(wantedDays) ? wantedDays : 1;
   weather.end = clampEnd(params.get("date") || null);
   buildDaySeries();
   initWeatherControls();

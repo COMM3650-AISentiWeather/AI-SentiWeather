@@ -497,14 +497,14 @@ a.tile:hover { box-shadow: 0 26px 56px rgba(16, 44, 38, .22), var(--glass-inner)
   font-size: 1em;
   letter-spacing: .02em;
   margin-right: .18em;
-  color: #38cdfd;
-  text-shadow: 0 0 18px rgba(56, 205, 253, .65), 0 0 48px rgba(56, 205, 253, .35), 0 0 90px rgba(56, 205, 253, .18);
+  color: #7fcbe9;
+  text-shadow: 0 0 18px rgba(127, 203, 233, .38), 0 0 46px rgba(127, 203, 233, .18);
 }
 
 @media (prefers-color-scheme: dark) {
   .title-block h1 .ai-mark {
-    color: #6fdcff;
-    text-shadow: 0 0 26px rgba(90, 214, 255, .55), 0 0 70px rgba(90, 214, 255, .28);
+    color: #a3e2f7;
+    text-shadow: 0 0 22px rgba(163, 226, 247, .35), 0 0 60px rgba(163, 226, 247, .16);
   }
 }
 

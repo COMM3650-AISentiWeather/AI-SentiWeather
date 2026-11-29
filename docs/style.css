@@ -487,19 +487,25 @@ a.tile:hover { box-shadow: 0 26px 56px rgba(16, 44, 38, .22), var(--glass-inner)
 
 .title-block h1 em {
   font-style: normal;
-  background: linear-gradient(102deg, var(--ink) 0%, var(--media) 38%, var(--media-soft) 58%, var(--ai) 100%);
+  background: linear-gradient(101deg, #9c0f24 0%, #a9152a 10%, #d1492f 28%, #e89670 46%, #ecc0aa 58%, #a9c7e8 80%, #4f96dd 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
 }
 
 .title-block h1 .ai-mark {
-  font-size: .44em;
-  letter-spacing: .04em;
-  vertical-align: .34em;
-  margin-right: .16em;
-  color: var(--ink);
-  opacity: .9;
+  font-size: 1em;
+  letter-spacing: .02em;
+  margin-right: .18em;
+  color: #38cdfd;
+  text-shadow: 0 0 18px rgba(56, 205, 253, .65), 0 0 48px rgba(56, 205, 253, .35), 0 0 90px rgba(56, 205, 253, .18);
+}
+
+@media (prefers-color-scheme: dark) {
+  .title-block h1 .ai-mark {
+    color: #6fdcff;
+    text-shadow: 0 0 26px rgba(90, 214, 255, .55), 0 0 70px rgba(90, 214, 255, .28);
+  }
 }
 
 .hero-lede {

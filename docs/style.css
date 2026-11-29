@@ -14,12 +14,12 @@
   --card: #ffffff;
   --chip: #eaece2;
 
-  --glass-bg: rgba(255, 255, 255, .52);
-  --glass-a: rgba(255, 255, 255, .33);
-  --glass-b: rgba(255, 255, 255, .08);
-  --glass-brd: rgba(16, 44, 38, .10);
-  --glass-shadow: 0 30px 70px rgba(16, 44, 38, .13);
-  --glass-inner: inset 0 1px 0 rgba(255, 255, 255, .72);
+  --glass-bg: rgba(255, 255, 255, .70);
+  --glass-a: rgba(255, 255, 255, .62);
+  --glass-b: rgba(255, 255, 255, .38);
+  --glass-brd: rgba(255, 255, 255, .70);
+  --glass-shadow: 0 26px 60px rgba(16, 44, 38, .13), 0 2px 6px rgba(16, 44, 38, .05);
+  --glass-inner: inset 0 1px 0 rgba(255, 255, 255, .92);
   --sheen: rgba(255, 255, 255, .6);
   --tint-a: #ffdccb;
   --tint-b: #d6e6f8;
@@ -74,12 +74,12 @@
     --card: #0d1a1f;
     --chip: #15262c;
 
-    --glass-bg: rgba(255, 255, 255, .055);
-    --glass-a: rgba(255, 255, 255, .10);
-    --glass-b: rgba(255, 255, 255, .03);
-    --glass-brd: rgba(255, 255, 255, .16);
-    --glass-shadow: 0 34px 90px rgba(0, 0, 0, .55);
-    --glass-inner: inset 0 1px 0 rgba(255, 255, 255, .10);
+    --glass-bg: rgba(255, 255, 255, .075);
+    --glass-a: rgba(255, 255, 255, .115);
+    --glass-b: rgba(255, 255, 255, .045);
+    --glass-brd: rgba(255, 255, 255, .15);
+    --glass-shadow: 0 30px 80px rgba(0, 0, 0, .6), 0 2px 6px rgba(0, 0, 0, .3);
+    --glass-inner: inset 0 1px 0 rgba(255, 255, 255, .13);
     --sheen: rgba(255, 255, 255, .18);
     --tint-a: #3a1510;
     --tint-b: #0e2742;
@@ -262,8 +262,8 @@ nav a:hover { color: var(--ink) }
   -webkit-backdrop-filter: blur(60px) saturate(200%);
   box-shadow:
     0 1px 0 rgba(255, 255, 255, .95) inset,
-    0 0 0 1px rgba(255, 255, 255, .45) inset,
-    0 -18px 40px rgba(16, 44, 38, .05) inset,
+    0 -1px 0 rgba(16, 44, 38, .04) inset,
+    0 0 0 1px rgba(255, 255, 255, .5) inset,
     var(--glass-shadow);
   overflow: hidden;
   isolation: isolate;
@@ -1018,8 +1018,14 @@ main.page {
   letter-spacing: -.01em;
 }
 
-.platform .blob { border-color: color-mix(in srgb, var(--media) 62%, transparent) }
-.ai .blob { border-color: color-mix(in srgb, var(--ai) 62%, transparent) }
+.platform .blob {
+  border-color: color-mix(in srgb, var(--media) 58%, transparent);
+  background: color-mix(in srgb, var(--media) 7%, var(--glass-bg));
+}
+.ai .blob {
+  border-color: color-mix(in srgb, var(--ai) 58%, transparent);
+  background: color-mix(in srgb, var(--ai) 9%, var(--glass-bg));
+}
 
 .blob:hover { transform: translateY(calc(var(--dy) - 3px)) rotate(var(--rot)) scale(1.02) }
 

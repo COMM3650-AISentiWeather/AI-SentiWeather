@@ -81,6 +81,13 @@ python -m http.server 8000 --directory demo-dist
 
 Open `http://localhost:8000`. To build with an existing private data checkout, use `python scripts/publish.py`; set `OBS_STATE` first if the data is outside `private-data/`. Coordinate changes using branches and pull requests, run the checks, and avoid overwriting a newer `docs/dashboard.json` snapshot when merging.
 
+## Contributors
+
+| GitHub | Role |
+| --- | --- |
+| [@kelly0631](https://github.com/kelly0631) | Kelly Ding — data collection, analysis and publishing pipeline |
+| [@qiqiisverygood](https://github.com/qiqiisverygood) | Project owner — site design, interactive visualisations and deployment |
+
 ## References
 
 [GitHub Actions scheduled workflows](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule) · [GitHub Pages](https://docs.github.com/en/pages) · [VADER](https://github.com/cjhutto/vaderSentiment)

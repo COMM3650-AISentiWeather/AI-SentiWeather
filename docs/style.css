@@ -982,6 +982,7 @@ main.page {
 }
 
 .intro p { max-width: 52ch; margin: 0; color: var(--muted); line-height: 1.55 }
+.intro p#subtitle { max-width: none }
 
 /* selection */
 

@@ -1061,7 +1061,7 @@ function renderReport() {
     rows: selectedRows.filter(r => (basis === "company" ? r.companies.includes(k) : r.platform === k))
   }));
   $("reportTitle").textContent = names(cs, companies) + " on " + names(ps, platforms);
-  $("subtitle").textContent = dates.join(" to ") + " · Hong Kong time · " + selectedRows.length + " distinct items";
+  $("subtitle").textContent = dates.join(" to ") + " · Hong Kong time (UTC+8) · " + selectedRows.length + " distinct items";
   $("reportNote").textContent = "Forum counts are samples. Scores estimate text tone using an English lexicon. Media scores use headlines. " + statusText();
   const parent = $("charts");
   parent.querySelectorAll(".plot").forEach(d => {

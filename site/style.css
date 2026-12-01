@@ -771,6 +771,37 @@ html[data-theme="dark"] .title-block h1 .ai-mark {
   font-size: .96em;
 }
 
+/* What the published snapshot actually covers. Turns into a quiet warning
+   pill when the daily run is late — GitHub's scheduler is best-effort. */
+.weather-copy p.freshness {
+  margin-top: .5em;
+  max-width: 100%;
+  font-size: .7rem;
+  line-height: 1.45;
+  letter-spacing: .012em;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.weather-copy p.freshness[hidden] {
+  display: none;
+}
+
+.weather-copy p.freshness.is-late {
+  display: inline-block;
+  padding: .34em .68em;
+  border: 1px solid rgba(138, 116, 56, .4);
+  border-radius: 999px;
+  background: rgba(138, 116, 56, .1);
+  color: var(--ink);
+}
+
+.freshness a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
 .weekstrip {
   position: relative;
   width: 100%;

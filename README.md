@@ -56,6 +56,37 @@ Open **Actions → AI Sentiweather → Run workflow** and choose an operation on
 
 For a failed or partial run, expand **Collect sources**, check the affected source's response and whether its key and quota are valid, then retry after resolving the cause. A `429` indicates rate limiting. Avoid concurrent runs or overlapping manual backfills. **Persist private checkpoints** must succeed before new progress is safely stored; **Build and check public snapshot** and **Publish the rebuilt site to docs/** must succeed for a new snapshot to reach Pages. A completed Pages deployment is a separate check.
 
+### When the scheduled run is late or missing
+
+GitHub treats `schedule` triggers as best-effort. Since late August 2026 the community has reported triggered workflows starting 3–12 hours late, and some triggers never creating a run at all, while manual runs start within seconds ([community report](https://github.com/orgs/community/discussions/206019)). This project has seen the same: the 00:05 HKT run arrived at 06:27, 06:38 and 14:41 on consecutive days, and on 2 December no run existed until a manual dispatch. A stale front page usually means the trigger has not been delivered — not that collection or credentials are broken.
+
+Check before changing anything:
+
+- **Actions → AI Sentiweather**, filter by `event:schedule`. No run means the trigger never reached GitHub; a red run has a log to read.
+- Read `cutoff` and `updated` in the published `docs/dashboard.json`, or look at the freshness line under the countdown on the home page, which compares the snapshot with the latest midnight HKT.
+
+To start the work by hand:
+
+- **Actions → AI Sentiweather → Run workflow**, operation `update`, or
+- `gh workflow run observatory.yml -f operation=update`.
+
+A manual run uses the most recent midnight HKT as its cutoff, so it collects every missing day in one pass. Forum collectors reread the last seven days, so one late run repairs a short gap; there is no need to backfill day by day. Fresh data still needs **Collect sources**, **Publish the rebuilt site to docs/** and a completed Pages deployment.
+
+Adding more `schedule` entries does not fix this: GitHub delivered the three existing triggers in one burst, hours late. For unattended reliability, move the trigger outside GitHub and keep the in-repo schedule as a fallback:
+
+1. Create a fine-grained token limited to this repository with **Actions: Read and write** and an expiry you will remember.
+2. From an always-on scheduler (cron-job.org, a Cloudflare Worker cron, or a small server), send `POST https://api.github.com/repos/COMM3650-AISentiWeather/AI-SentiWeather/actions/workflows/observatory.yml/dispatches` with body `{"ref": "main", "inputs": {"operation": "update"}}` at 00:05 HKT, and store the token as a secret beside the scheduler — never in this repository.
+3. Rotate the token before it expires, and keep the public repository's `schedule` so collection still runs if the outside scheduler fails.
+
+`scripts/nudge.py` automates the check. It reads the published snapshot (or a local `dashboard.json`), compares `cutoff` with the latest midnight HKT, and reports how far behind the data is; with `--dispatch` it starts an `update` run through the GitHub CLI:
+
+```sh
+python scripts/nudge.py            # report only; exits 1 when the snapshot is behind
+python scripts/nudge.py --dispatch # start update when the snapshot is behind
+```
+
+Run it inside the project virtual environment (`source .venv/bin/activate`), or pass `--snapshot docs/dashboard.json` to read a local build without network access. It needs `gh` on `PATH` only for `--dispatch`.
+
 ### Repository and local development
 
 | Path | Purpose |

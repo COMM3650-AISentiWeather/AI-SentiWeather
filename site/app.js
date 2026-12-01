@@ -125,6 +125,54 @@ function statusText() {
   return bits.join(" · ") + ".";
 }
 
+/* The daily job is scheduled for 00:05 HKT, but GitHub treats schedule events
+   as best-effort: a run can start hours late or never arrive. The page reports
+   what the published snapshot actually covers rather than promising a time. */
+function snapshotLag() {
+  if (!data || !data.cutoff) return null;
+  const through = isoDate(Date.parse(data.cutoff) - 1000 + 8 * 3600000);
+  const now = new Date();
+  const hour = Number(now.toLocaleString("en-GB", {
+    timeZone: "Asia/Hong_Kong", hour: "2-digit", hour12: false
+  })) % 24;
+  // The run at 00:05 on day D should produce coverage through D-1. Before 02:00
+  // that run may still be in flight, so only compare against D-2.
+  const expected = shift(isoDate(now.getTime() + 8 * 3600000), hour < 2 ? -2 : -1);
+  const lag = Math.max(0, Math.round(
+    (Date.parse(expected + "T00:00:00Z") - Date.parse(through + "T00:00:00Z")) / 86400000
+  ));
+  return { through, lag };
+}
+
+function renderFreshness() {
+  const box = $("freshness");
+  const s = snapshotLag();
+  if (!box || !s) return;
+  const ran = data.updated
+    ? new Date(data.updated).toLocaleString("en-GB", {
+        timeZone: "Asia/Hong_Kong", day: "numeric", month: "short",
+        hour: "2-digit", minute: "2-digit", hour12: false
+      }) + " HKT"
+    : null;
+  box.querySelectorAll("a").forEach(a => a.remove());
+  if (s.lag === 0) {
+    box.className = "freshness";
+    box.textContent = "Data through " + shortDay(s.through) + (ran ? " · last run " + ran : "") + ".";
+  } else {
+    box.className = "freshness is-late";
+    box.textContent = "Data through " + shortDay(s.through) + " · the " +
+      shortDay(shift(s.through, 1)) + " update has not completed yet" +
+      (ran ? " (last run " + ran + ")" : "") + ". ";
+    const link = el("a", "Check Actions");
+    link.href = "https://github.com/COMM3650-AISentiWeather/AI-SentiWeather/actions/workflows/observatory.yml";
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    box.append(link);
+  }
+  box.hidden = false;
+  if (ran) box.title = "Last completed run: " + ran + ".";
+}
+
 /* ------------------------------------------------------------------ *
  * home
  * ------------------------------------------------------------------ */
@@ -1478,6 +1526,7 @@ async function init() {
   const res = await fetch("./dashboard.json", { cache: "no-store" });
   if (!res.ok) throw new Error("Snapshot unavailable");
   data = await res.json();
+  renderFreshness();
   if (PAGE === "home") initHome();
   if (PAGE === "start") initStart();
   if (PAGE === "report") initReport();

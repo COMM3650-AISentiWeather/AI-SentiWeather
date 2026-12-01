@@ -25,8 +25,8 @@
 <link rel="icon" href="./icons/brand.svg" type="image/svg+xml">
 <link rel="icon" href="./icons/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
-<link rel="stylesheet" href="./style.css?v=20261130l">
-<script defer src="./app.js?v=20261130l"></script>
+<link rel="stylesheet" href="./style.css?v=20261202a">
+<script defer src="./app.js?v=20261202a"></script>
 </head>
 <body data-page="home">
 
@@ -138,12 +138,13 @@
         <button type="button" class="latest" id="latestWindow">Latest</button>
       </div>
       <p class="next-update" id="nextUpdate">
-        <span>The next data collection starts at</span>
+        <span>The next data collection is scheduled for</span>
         <span class="nu-at" id="nextAt">00:05 Hong Kong time (UTC+8)</span>
         <span>&middot; in</span>
         <span class="nu-clock" id="nextClock">--:--:--</span>
       </p>
-      <p class="update-note">Because of API rate limits, please be patient while the new results come in.</p>
+      <p class="freshness" id="freshness" role="status" hidden></p>
+      <p class="update-note">GitHub starts that run on a best-effort schedule, so it can begin hours late. The charts always show the last completed snapshot.</p>
     </div>
     <div class="instrument">
       <canvas id="gauge" width="560" height="265" aria-hidden="true"></canvas>
@@ -175,7 +176,7 @@
   <div class="body">
     <h2>About the program</h2>
     <p>AI Sentiweather follows five AI companies — OpenAI, Anthropic, Google DeepMind, DeepSeek and ByteDance Seed — across news outlets (The New York Times, The Guardian, BBC) and online communities (Hacker News, Reddit, Bluesky).</p>
-    <p>Every day a scheduled job collects new items, scores their tone and republishes this site. Forum figures are samples; media figures use headlines and short excerpts.</p>
+    <p>Every day a scheduled job on GitHub Actions collects new items, scores their tone and republishes this site. GitHub can start that job hours late or skip a day; the site then keeps the last completed snapshot, and the next successful run catches up. Forum figures are samples; media figures use headlines and short excerpts.</p>
     <button class="close" type="button">Close</button>
   </div>
 </dialog>

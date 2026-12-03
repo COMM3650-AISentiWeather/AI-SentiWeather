@@ -2,9 +2,7 @@
   "OpenAI": [
     "openai",
     "chatgpt",
-    "gpt-4",
-    "gpt-5",
-    "gpt-6",
+    "gpt",
     "sora",
     "sam altman",
     "dalle",
@@ -20,11 +18,10 @@
   ],
   "DeepMind": [
     "deepmind",
-    "google gemini",
-    "gemini pro",
-    "gemini flash",
+    "gemini",
     "gemma",
     "notebooklm",
+    "alphafold",
     "demis hassabis"
   ],
   "DeepSeek": [
@@ -45,6 +42,7 @@
     "seedream",
     "ui-tars",
     "豆包",
-    "即夢"
+    "即夢",
+    "即梦"
   ]
 }

@@ -25,6 +25,7 @@ on:
           - rebuild
           - backfill
           - restore
+          - retag
         default: update
       sources:
         type: string
@@ -82,6 +83,9 @@ jobs:
       - name: Check backfill preparation
         if: github.event_name == 'workflow_dispatch' && inputs.operation == 'backfill'
         run: python scripts/backfill_reset.py
+      - name: Re-apply company aliases to stored forum rows
+        if: github.event_name == 'workflow_dispatch' && inputs.operation == 'retag'
+        run: python scripts/retag_forum.py
       - name: Pin watermarks to a timestamp
         if: github.event_name == 'workflow_dispatch' && inputs.operation == 'restore'
         env:
@@ -100,7 +104,7 @@ jobs:
           OBS_BACKFILL: ${{ inputs.operation == 'backfill' && '1' || '' }}
         run: python -u scripts/collect.py
       - name: Persist private checkpoints
-        if: steps.collect.outcome == 'success' || steps.collect.outcome == 'failure' || (github.event_name == 'workflow_dispatch' && inputs.operation == 'restore')
+        if: steps.collect.outcome == 'success' || steps.collect.outcome == 'failure' || (github.event_name == 'workflow_dispatch' && (inputs.operation == 'restore' || inputs.operation == 'retag'))
         working-directory: private-data
         run: |
           git config user.name "AI Sentiweather"

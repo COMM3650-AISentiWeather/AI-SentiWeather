@@ -123,15 +123,26 @@ REDDIT_TECH_TERMS = [
 # ---------------------------------------------------------------------------
 # Alias rules
 # ---------------------------------------------------------------------------
-_OPENAI_RE = re.compile(r"\bopenai\b|\bchatgpt\b", re.I)
+# Unambiguous product names match anywhere; names that are also ordinary words
+# (Claude, Gemini, Sora, Veo, Imagen) additionally need an AI context in the
+# thread, which is what keeps astrology, music and namesake hits out.
+_OPENAI_RE = re.compile(
+    r"\bopenai\b|\bchatgpt\b|\bgpt(?:[-\s]?\d[\w.]*)?\b|\bdall[-·\s]?e\b",
+    re.I,
+)
+_SORA_RE = re.compile(r"\bsora\b", re.I)
 _ANTHROPIC_RE = re.compile(r"\banthropic\b", re.I)
 _CLAUDE_RE = re.compile(r"\bclaude\b", re.I)
-_DEEPMIND_RE = re.compile(r"\bdeepmind\b", re.I)
+_DEEPMIND_RE = re.compile(
+    r"\bdeepmind\b|\bnotebooklm\b|\balphafold\b|\bgemma\b", re.I
+)
 _GEMINI_RE = re.compile(r"\bgemini\b", re.I)
+_VEO_RE = re.compile(r"\bveo\b|\bimagen\b", re.I)
 _DEEPSEEK_RE = re.compile(r"\bdeepseek\b|深度求索", re.I)
 _BYTEDANCE_RE = re.compile(r"\bbytedance\b|字节跳动", re.I)
 _BYTEDANCE_SEED_RE = re.compile(
-    r"\bbytedance\s+seed\b|\bseedance\b|\bseedream\b|\bseeddream\b|\bseed\s+dream\b|\bdoubao\b|豆包",
+    r"\bbytedance\s+seed\b|\bseedance\b|\bseedream\b|\bseeddream\b|\bseed\s+dream\b"
+    r"|\bdoubao\b|豆包|\bui[-\s]?tars\b|即梦|即夢",
     re.I,
 )
 _SEED_RE = re.compile(r"\bseed\b", re.I)
@@ -142,7 +153,10 @@ _AI_CONTEXT_RE = re.compile(
     r"deep learning|neural|gpt|chatgpt|openai|anthropic|deepmind|deepseek|"
     r"models?|agents?|prompts?|inference|tokens?|superintelligence|generative|"
     r"assistants?|copilot|huggingface|hugging face|transformers?|benchmarks?|"
-    r"datasets?|alignment|compute|nvidia|google|microsoft|meta|apple|xai|x\.ai)\b",
+    r"datasets?|alignment|compute|nvidia|google|microsoft|meta|apple|xai|x\.ai)\b"
+    # "Gemini 3" / "Claude 4.5" cannot be astrology or a name, so a version
+    # number attached to the alias is itself the AI context.
+    r"|\b(?:gemini|claude|gpt)\s+\d[\d.]*\b",
     re.I,
 )
 
@@ -160,7 +174,9 @@ def find_companies(primary: str, context: str = "") -> list[str]:
     ctx = f"{text}\n{context or ''}"
     found: list[str] = []
 
-    if _OPENAI_RE.search(text):
+    if _OPENAI_RE.search(text) or (
+        _SORA_RE.search(text) and _AI_CONTEXT_RE.search(ctx)
+    ):
         found.append("openai")
 
     if _ANTHROPIC_RE.search(text) or (
@@ -169,7 +185,7 @@ def find_companies(primary: str, context: str = "") -> list[str]:
         found.append("anthropic")
 
     if _DEEPMIND_RE.search(text) or (
-        _GEMINI_RE.search(text) and _AI_CONTEXT_RE.search(ctx)
+        (_GEMINI_RE.search(text) or _VEO_RE.search(text)) and _AI_CONTEXT_RE.search(ctx)
     ):
         found.append("google_deepmind")
 

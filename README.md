@@ -23,7 +23,7 @@ The project aims to collect data from **1 October 2026**, in Hong Kong time (UTC
 
 ### How the daily update works
 
-GitHub Actions schedules `.github/workflows/observatory.yml` on the default branch for 00:05 Hong Kong time, with backup triggers at 00:17 and 00:37. The UTC cron times are 16:05, 16:17 and 16:37 on the previous UTC date. A scheduled run checks the latest committed public snapshot and skips collection when all six sources have successfully reached the current cutoff; otherwise it collects, saves private checkpoints, builds `docs/`, and publishes. Manual operations always run. Neither maintainer's computer needs to be on. GitHub can delay or drop any scheduled trigger, and APIs, credentials, quotas, GitHub Actions availability and repository permissions can still cause a run to fail. GitHub can disable scheduled workflows in an inactive public repository; check the Actions page regularly.
+GitHub Actions schedules `.github/workflows/observatory.yml` on the default branch for 00:05 Hong Kong time, with backup triggers at 00:17 and 00:37 and catch-up attempts at 06:05, 12:05 and 18:05. The UTC cron times are 16:05, 16:17, 16:37 (previous UTC date) and 22:05, 04:05, 10:05. A push to `main` also checks freshness, so any commit is another chance to catch up. A scheduled run checks the latest committed public snapshot and skips collection when all six sources have successfully reached the current cutoff; otherwise it collects, saves private checkpoints, builds `docs/`, and publishes. Manual operations always run. Neither maintainer's computer needs to be on. GitHub can delay or drop any scheduled trigger, and APIs, credentials, quotas, GitHub Actions availability and repository permissions can still cause a run to fail. GitHub can disable scheduled workflows in an inactive public repository; check the Actions page regularly.
 
 The cutoff is the most recent midnight HKT at the start of a run, exclusive, so it includes the whole preceding day through 23:59:59 and excludes the new day. A manual run during the day also uses that morning's midnight cutoff. The homepage countdown indicates the next scheduled start, not a guaranteed completion time. The source status and verified dates in the published data reflect the last run; investigate any `partial` or failed source in the Actions logs.
 
@@ -45,6 +45,32 @@ The private data repository must have a `main` branch. Keep each source's articl
 
 GitHub Pages serves `docs/` from the public repository's `main` branch. A site build copies `site/`, generates Plotly's JavaScript bundle and writes `dashboard.json`; the dashboard, article titles, short excerpts and links are public.
 
+### Keywords and company aliases
+
+A mention is recognised in two places, and the two lists are deliberately different.
+
+- **Media queries** (`scripts/keywords.json`): each term is one search per outlet, sent to the NYT, Guardian and Media Cloud APIs. This decides what the newsrooms are asked for.
+- **Forum matching** (`scripts/forum_common.py`): regular expressions applied to every collected post. This decides which company a post is filed under.
+
+| Company | Media query terms | Forum aliases |
+| --- | --- | --- |
+| OpenAI | `openai`, `chatgpt`, `gpt`, `sora`, `sam altman`, `dalle`, `dall-e` | `openai`, `chatgpt`, GPT with an optional version (`GPT`, `GPT-4`, `GPT-4o`, `GPT5`), `DALL·E` / `DALLE`; **Sora** requires AI context |
+| Anthropic | `anthropic`, `claude`, `dario amodei`, `sonnet`, `opus`, `haiku` | `anthropic`; **Claude** requires AI context |
+| Google DeepMind | `deepmind`, `gemini`, `gemma`, `notebooklm`, `alphafold`, `demis hassabis` | `deepmind`, `NotebookLM`, `AlphaFold`, `Gemma`; **Gemini**, **Veo**, **Imagen** require AI context |
+| DeepSeek | `deepseek`, `deepseek-r1`, `deepseek-v3`, `deepseek-v4`, `liang wenfeng`, `深度求索`, `梁文鋒`, `deepseek harness` | `deepseek`, `深度求索` |
+| ByteDance Seed | `bytedance seed`, `doubao`, `seedance`, `seedream`, `seeddream`, `ui-tars`, `豆包`, `即夢`, `即梦` | `bytedance seed`, `Seedance`, `Seedream`, `Seed Dream`, `Doubao`, `豆包`, `UI-TARS`, `即梦`; bare *ByteDance* counts only next to `seed` |
+
+**AI context** means the same post also carries an AI word (AI, LLM, model, benchmark, …) or a version number attached to the alias (`Gemini 3`, `Claude 4.5`). Without that rule, astrology columns, the Opus audio codec and people named Claude would be filed as AI coverage.
+
+Deliberate exclusions:
+
+- bare **ByteDance** is not a media term: corporate ByteDance coverage is mostly TikTok, not ByteDance Seed's models.
+- **Gemini** is a media term but a context-guarded forum alias, because a headline such as "Gemini 3 Ultra released" is unambiguous while a search result may be a horoscope.
+- **Sonnet**, **Opus** and **Haiku** are media terms only. As forum aliases they collide with music and poetry (`Opus 4`, "a sonnet"), so a post has to say Claude to count.
+- **Veo**, **Imagen** and **Codex** are not media terms: in general news they are ordinary words, so precision would collapse.
+
+Adding or changing an alias only affects future collections. Run the `retag` operation to re-apply the current matcher to forum rows already stored, then rebuild and publish.
+
 ### Running and troubleshooting
 
 Open **Actions → AI Sentiweather → Run workflow** and choose an operation on `main`:
@@ -53,6 +79,7 @@ Open **Actions → AI Sentiweather → Run workflow** and choose an operation on
 - `rebuild`: publish a new site from saved data without collecting.
 - `backfill`: collect the selected sources and save checkpoints without publishing; run `rebuild` afterwards. Forum backfill rereads the project window, while media collectors retry any incomplete historical coverage.
 - `restore`: explicitly set media watermarks using `reset_to`. This changes collection progress; use it only when recovering from a known checkpoint problem and after backing up the private data.
+- `retag`: re-apply the current company aliases to forum rows that are already stored, then rebuild and publish. Tags are only added, never removed, and no API call is made.
 
 For a failed or partial run, expand **Collect sources**, check the affected source's response and whether its key and quota are valid, then retry after resolving the cause. A `429` indicates rate limiting. Avoid concurrent runs or overlapping manual backfills. **Persist private checkpoints** must succeed before new progress is safely stored; **Build and check public snapshot** and **Publish the rebuilt site to docs/** must succeed for a new snapshot to reach Pages. A completed Pages deployment is a separate check.
 
@@ -72,7 +99,7 @@ To start the work by hand:
 
 A manual run uses the most recent midnight HKT as its cutoff, so it collects every missing day in one pass. Forum collectors reread the last seven days, so one late run repairs a short gap; there is no need to backfill day by day. Fresh data still needs **Collect sources**, **Publish the rebuilt site to docs/** and a completed Pages deployment.
 
-Adding more `schedule` entries does not fix this: GitHub delivered the three existing triggers in one burst, hours late. For unattended reliability, move the trigger outside GitHub and keep the in-repo schedule as a fallback:
+Extra `schedule` entries only help while GitHub keeps delivering each trigger with a similar lag; the late deliveries arrived in bursts, so they cannot be relied on. A push to `main` starts a run within seconds, which is the most dependable in-repository fallback when maintainers are active. For unattended reliability, move the trigger outside GitHub and keep the in-repo schedule as a fallback:
 
 1. Create a fine-grained token limited to this repository with **Actions: Read and write** and an expiry you will remember.
 2. From an always-on scheduler (cron-job.org, a Cloudflare Worker cron, or a small server), send `POST https://api.github.com/repos/COMM3650-AISentiWeather/AI-SentiWeather/actions/workflows/observatory.yml/dispatches` with body `{"ref": "main", "inputs": {"operation": "update"}}` at 00:05 HKT, and store the token as a secret beside the scheduler — never in this repository.

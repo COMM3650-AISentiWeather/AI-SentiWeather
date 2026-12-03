@@ -1,11 +1,20 @@
 name: AI Sentiweather
 on:
   schedule:
-    # 00:05, 00:17 and 00:37 Hong Kong time (UTC+8), on the previous UTC day.
-    # A current complete public snapshot makes subsequent scheduled runs no-ops.
+    # 00:05, 00:17 and 00:37 Hong Kong time (UTC+8), on the previous UTC day,
+    # plus catch-up attempts at 06:05, 12:05 and 18:05 HKT. GitHub's scheduler
+    # is best effort and can start a run many hours late, so one attempt per day
+    # can silently miss a day; the guard makes redundant attempts quick no-ops.
     - cron: '5 16 * * *'
     - cron: '17 16 * * *'
     - cron: '37 16 * * *'
+    - cron: '5 22 * * *'
+    - cron: '5 4 * * *'
+    - cron: '5 10 * * *'
+  # Any real commit is another chance to catch up when the scheduler has
+  # slipped; the guard skips it when the snapshot is already current.
+  push:
+    branches: [main]
   workflow_dispatch:
     inputs:
       operation:
@@ -80,7 +89,7 @@ jobs:
         run: python scripts/backfill_reset.py --to "$RESET_TO" --force
       - name: Collect sources
         id: collect
-        if: steps.freshness.outputs.needed == 'true' && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && (inputs.operation == 'update' || inputs.operation == 'backfill')))
+        if: steps.freshness.outputs.needed == 'true' && (github.event_name == 'schedule' || github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && (inputs.operation == 'update' || inputs.operation == 'backfill')))
         timeout-minutes: 245
         continue-on-error: true
         env:

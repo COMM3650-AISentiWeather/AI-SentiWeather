@@ -1,4 +1,4 @@
-"""Avoid duplicate scheduled collection once all sources have been published."""
+"""Decide whether a trigger should collect, or is already covered by the snapshot."""
 
 import json
 import os
@@ -32,7 +32,11 @@ def snapshot_complete(path, cutoff):
 
 
 def main():
-    needed = os.getenv("EVENT_NAME") != "schedule" or not snapshot_complete(
+    event = os.getenv("EVENT_NAME", "")
+    # A manual dispatch is an explicit request to act. Scheduled and push runs
+    # are opportunistic: they collect only when the published snapshot is
+    # actually behind, so extra triggers stay cheap no-ops.
+    needed = event == "workflow_dispatch" or not snapshot_complete(
         Path("docs/dashboard.json"), cutoff_time()
     )
     print("Collection needed:", needed)

@@ -38,9 +38,9 @@ STOP = set(
 )
 # Search terms that are ordinary words outside AI coverage; a company found
 # only through one of these needs corroborating AI vocabulary in the text.
-AMBIGUOUS_TERMS = frozenset(
-    {"gemini", "gemma", "sora", "claude", "opus", "sonnet", "haiku", "dalle", "dall-e"}
-)
+# "Claude" and "DALL-E" are not here: in news coverage they are the product almost
+# every time, and guarding them cost 123 correct Anthropic articles.
+AMBIGUOUS_TERMS = frozenset({"gemini", "gemma", "sora", "opus", "sonnet", "haiku"})
 WORD = re.compile(r"(?i)\b[a-z][a-z'-]{2,24}\b")
 
 

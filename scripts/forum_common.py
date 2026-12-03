@@ -156,7 +156,7 @@ _AI_CONTEXT_RE = re.compile(
     r"datasets?|alignment|compute|nvidia|google|microsoft|meta|apple|xai|x\.ai)\b"
     # "Gemini 3" / "Claude 4.5" cannot be astrology or a name, so a version
     # number attached to the alias is itself the AI context.
-    r"|\b(?:gemini|claude|gpt)\s+\d[\d.]*\b",
+    r"|\b(?:gemini|claude|gpt|gemma|sora|veo|imagen)\s+\d[\d.]*\b",
     re.I,
 )
 

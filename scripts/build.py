@@ -123,7 +123,9 @@ def record(r, analyzer, cutoff):
         return
     title, body = r["title"], r["body"]
     if p in MEDIA:
-        prose = title + "\n" + body
+        # Judge the lede, not the whole body: live blogs and long features always
+        # mention AI somewhere, which is what let a football live blog through.
+        prose = title + "\n" + body[:300]
         tags = []
         for c in KEYWORDS:
             if c not in r["tags"]:

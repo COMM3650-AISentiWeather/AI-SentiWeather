@@ -30,12 +30,30 @@ const icons = {
   bytedance_seed: "bytedance"
 };
 
+/* compact labels for the comparison axes */
+const shortPlatform = {
+  nyt: "NYT",
+  guardian: "Guardian",
+  bbc: "BBC",
+  hacker_news: "Hacker News",
+  reddit: "Reddit",
+  bluesky: "Bluesky"
+};
+
+const shortCompany = {
+  openai: "OpenAI",
+  anthropic: "Anthropic",
+  google_deepmind: "DeepMind",
+  deepseek: "DeepSeek",
+  bytedance_seed: "ByteDance"
+};
+
 const sections = ["Coverage volume", "Average sentiment", "Sentiment distribution", "Sentiment over time", "Frequent words", "Voices in the sample"];
 const attitudes = ["positive", "neutral", "negative"];
 const wantsDark = () => window.matchMedia("(prefers-color-scheme: dark)").matches;
 const palette = () => (wantsDark()
-  ? ["#f0885c", "#8fbdf0", "#b9a6e0"]
-  : ["#c9552f", "#4a7fb5", "#8a7aa0"]);
+  ? ["#f0885c", "#8fbdf0", "#b9a6e0", "#63d3bf", "#e2c47e", "#ef8d9a", "#9fd0f5", "#f2b39a", "#c9a7e8", "#7fd6c2", "#e8d59a", "#f0a8b4"]
+  : ["#c9552f", "#4a7fb5", "#8a7aa0", "#247464", "#a98a2c", "#af5364", "#6fa6dd", "#d4603c", "#9b7fd4", "#3f8f7a", "#c9a227", "#b2485c"]);
 const attitudeColors = () => (wantsDark()
   ? ["#3f9e89", "#8b9590", "#d4717f"]
   : ["#247464", "#a6ada0", "#af5364"]);
@@ -755,11 +773,9 @@ const BLOB_SIZE = [148, 112, 126, 100, 136, 108];
 const BLOB_DY = ["-10px", "14px", "-22px", "8px", "18px", "-6px"];
 const BLOB_ROT = ["-3deg", "2deg", "-1.5deg", "3deg", "-2deg", "1.5deg"];
 
-function choiceReason(key, set, other) {
-  if (set.has(key)) return "";
+function choiceReason(key) {
   if (key in platforms && !data.ranges[key]) return "No verified collection window for this source yet.";
-  if (other.size > 1 && set.size >= 1) return "Keep one selection on this side while comparing multiple options on the other.";
-  return set.size >= 3 ? "Choose up to three options on one side." : "";
+  return "";
 }
 
 function buildBubbles(hostId, items, set, other) {
@@ -776,11 +792,10 @@ function buildBubbles(hostId, items, set, other) {
     b.dataset.key = key;
     b.dataset.host = hostId;
     b.setAttribute("aria-pressed", set.has(key));
-    const reason = choiceReason(key, set, other);
+    const reason = choiceReason(key);
     if (reason) {
-      /* tell the two kinds of "off" apart: this source has no data, or the
-         comparison is already full */
-      b.dataset.reason = key in platforms && !data.ranges[key] ? "nodata" : "limit";
+      /* the only reason a bubble is unavailable is missing coverage */
+      b.dataset.reason = "nodata";
       b.setAttribute("aria-disabled", "true");
       b.title = reason;
     }
@@ -927,10 +942,6 @@ function bucketAxis(periods, grain) {
     tickmode: "array", tickvals: periods.map(p => p.key),
     ticktext: periods.map(p => p.label), automargin: true
   };
-}
-
-function timelineUsesBars(which, grain, periodCount) {
-  return (which === "count" && grain !== "Day") || periodCount === 1;
 }
 
 function makeChart(parent, traces, overrides = {}) {
@@ -1094,9 +1105,7 @@ function renderReport() {
   const seq = ++renderVersion;
   const dates = bounds(preset);
   if (!dates) return;
-  const basis = cs.size > 1 ? "company" : "platform";
   const grain = $("grain")?.value || "Day";
-  const options = basis === "company" ? [...cs] : [...ps];
   const kind = $("kind")?.value || "all";
   selectedRows = data.rows.filter(r =>
     ps.has(r.platform) &&
@@ -1104,13 +1113,37 @@ function renderReport() {
     r.date >= dates[0] && r.date <= dates[1] &&
     (kind === "all" || (kind === "comment" ? r.type === "comment" : r.type !== "comment"))
   );
-  const groups = options.map(k => ({
-    name: companies[k] || platforms[k],
-    rows: selectedRows.filter(r => (basis === "company" ? r.companies.includes(k) : r.platform === k))
-  }));
+
+  /* Every selected platform is compared with every selected company, so one
+     module can show the whole cross product at once. */
+  const pairs = [];
+  for (const platform of [...ps]) {
+    for (const company of [...cs]) {
+      pairs.push({
+        platform,
+        company,
+        name: shortPlatform[platform] + " · " + shortCompany[company],
+        full: platforms[platform] + " · " + companies[company],
+        rows: []
+      });
+    }
+  }
+  for (const row of selectedRows) {
+    for (const pair of pairs) {
+      if (row.platform === pair.platform && row.companies.includes(pair.company)) pair.rows.push(row);
+    }
+  }
+  const groups = pairs.filter(g => g.rows.length);
+  const emptyPairs = pairs.length - groups.length;
+
   $("reportTitle").textContent = names(cs, companies) + " on " + names(ps, platforms);
   $("subtitle").textContent = dates.join(" to ") + " · Hong Kong time (UTC+8) · " + selectedRows.length + " distinct items";
-  $("reportNote").textContent = "Forum counts are samples. Scores estimate text tone using an English lexicon. Media scores use headlines. " + statusText();
+  const pairNote = pairs.length > 1
+    ? "Comparing " + pairs.length + " platform × company pairs" +
+      (emptyPairs ? " (" + emptyPairs + " without items in this window)" : "") + ". "
+    : "";
+  $("reportNote").textContent = "Forum counts are samples. Scores estimate text tone using an English lexicon. Media scores use headlines. " + pairNote + statusText();
+
   const parent = $("charts");
   parent.querySelectorAll(".plot").forEach(d => {
     if (d._resizeObserver) d._resizeObserver.disconnect();
@@ -1129,94 +1162,133 @@ function renderReport() {
     }
     return map;
   });
-  const timeline = which => groups.map((g, i) => {
-    const useBars = timelineUsesBars(which, grain, xs.length);
-    const values = xs.map(d => keyed[i].get(d) || []);
-    return {
-      ...(useBars ? { type: "bar" } : data.traces.trend),
-      name: g.name, x: xs,
-      y: values.map(b => which === "count" ? b.length : avg(b.map(r => r.score).filter(v => v != null))),
-      customdata: periods.map((p, j) => [p.from, p.to, values[j].filter(r => r.score != null).length]),
-      hovertemplate: "%{fullData.name}<br>%{customdata[0]} to %{customdata[1]}<br>" +
-        (which === "count" ? "Items: %{y}" : "Mean score: %{y:.2f}<br>Scored items: %{customdata[2]}") + "<extra></extra>",
-      marker: { color: palette()[i] },
-      ...(useBars ? {} : { connectgaps: false })
-    };
-  });
+  const colours = palette();
+  const colour = i => colours[i % colours.length];
+  const scored = g => g.rows.filter(r => r.score != null).length;
+  const mean = g => avg(g.rows.map(r => r.score).filter(v => v != null));
   const count = (g, a) => g.rows.filter(r => r.attitude === a).length;
-  for (const [i, name] of sections.entries()) {
-    if ($("toggle" + i) && !$("toggle" + i).checked) continue;
+  const panelFor = name => {
     const panel = el("section", null, "panel");
     panel.append(el("h2", name));
     parent.append(panel);
-    if (!selectedRows.length) {
+    return panel;
+  };
+  const companyGroups = [...cs]
+    .map(c => ({ name: companies[c], rows: selectedRows.filter(r => r.companies.includes(c)) }))
+    .filter(g => g.rows.length);
+
+  for (const [i, name] of sections.entries()) {
+    if ($("toggle" + i) && !$("toggle" + i).checked) continue;
+    const panel = panelFor(name);
+    if (!selectedRows.length || !groups.length) {
       panel.append(el("p", "No matching items in this selection."));
       continue;
     }
-    if (i === 0 || i === 3) {
-      if (grain !== "Day") panel.append(el("p", "Grouped by calendar " + grain.toLowerCase() +
+    if (grain !== "Day" && (i === 0 || i === 3)) {
+      panel.append(el("p", "Grouped by calendar " + grain.toLowerCase() +
         (grain === "Week" ? " (Monday–Sunday). " : ". ") +
         "* indicates a partial period within the selected dates.", "small"));
-      tasks.push(makeChart(panel, timeline(i === 0 ? "count" : "score"), {
-        barmode: "group", xaxis: bucketAxis(periods, grain),
-        yaxis: i === 0
-          ? { rangemode: "tozero", title: { text: "Items" } }
-          : { range: [-1, 1], title: { text: "Mean score" } }
-      }));
     }
+
+    if (i === 0) {
+      /* one stacked bar per period, one colour per pair */
+      tasks.push(makeChart(panel, groups.map((g, j) => ({
+        type: "bar",
+        name: g.name,
+        x: xs,
+        y: xs.map(d => (keyed[j].get(d) || []).length),
+        marker: { color: colour(j) },
+        hovertemplate: "%{fullData.name}<br>%{x}<br>Items: %{y}<extra></extra>"
+      })), {
+        barmode: "stack",
+        xaxis: bucketAxis(periods, grain),
+        yaxis: { rangemode: "tozero", title: { text: "Items" } }
+      }));
+      panel.append(el("small", "All " + groups.length + (groups.length === 1 ? " shown pair" : " shown pairs") + " stacked together" +
+        (groups.length > 12 ? " · colours repeat after twelve pairs" : "") + "."));
+    }
+
     if (i === 1) {
-      const means = groups.map(g => avg(g.rows.map(r => r.score).filter(v => v != null)));
+      /* one horizontal bar per pair, longest first */
+      const ranked = [...groups].sort((a, b) => (mean(b) ?? -2) - (mean(a) ?? -2));
+      const scores = ranked.map(mean);
       tasks.push(makeChart(panel, [{
         ...data.traces.average,
-        y: groups.map(g => g.name),
-        x: means,
-        marker: { color: palette() },
-        text: means.map(v => (v == null ? "" : v.toFixed(2))),
-        textposition: "auto"
-      }], { xaxis: { range: [-1, 1] }, yaxis: { automargin: true } }));
-      panel.append(el("small", groups.map(g => g.name + " · " + g.rows.filter(r => r.score != null).length + " scored").join(" / ")));
+        orientation: "h",
+        y: ranked.map(g => g.name),
+        x: scores,
+        marker: {
+          color: scores.map(v => v == null ? cssVar("--muted", "#5b716b")
+            : v >= 0.05 ? cssVar("--pos", "#1c7a6c")
+            : v <= -0.05 ? cssVar("--neg", "#b2485c")
+            : cssVar("--neu", "#8a7438"))
+        },
+        text: scores.map(v => v == null ? "no scored items" : v.toFixed(2)),
+        textposition: "auto",
+        hovertemplate: "%{y}<br>Mean score: %{x:.2f}<extra></extra>"
+      }], {
+        xaxis: { range: [-1, 1], title: { text: "Mean score" } },
+        yaxis: { automargin: true, autorange: "reversed" },
+        height: Math.max(300, ranked.length * 30 + 140),
+        showlegend: false
+      }));
+      panel.append(el("small", ranked.map(g => g.name + " · " + scored(g) + " scored").join(" / ")));
     }
+
     if (i === 2) {
+      /* stacked bars, not pies: one bar per pair, segments are the attitudes */
+      const totals = groups.map(g => g.rows.filter(r => r.attitude).length);
       tasks.push(makeChart(panel, attitudes.map((a, j) => ({
         ...data.traces.distribution,
+        orientation: "h",
         name: a,
-        x: groups.map(g => g.name),
-        y: groups.map(g => count(g, a)),
-        marker: { color: attitudeColors()[j] }
-      })), { barmode: "stack", yaxis: { title: { text: "Scored items" } } }));
-      const grid = el("div", null, "piegrid");
-      panel.append(grid);
-      /* Lay every card out first: Plotly measures its container when it draws,
-         so a card must already sit in its final grid column. */
-      const cards = groups.map(g => {
-        const card = el("div");
-        grid.append(card);
-        card.append(el("h3", g.name));
-        return { card, g };
-      });
-      for (const { card, g } of cards) {
-        const ns = attitudes.map(a => count(g, a));
-        if (ns.some(Boolean)) {
-          tasks.push(makeChart(card, [{
-            ...data.traces.share,
-            labels: attitudes,
-            values: ns,
-            sort: false,
-            hole: 0.45,
-            marker: { colors: attitudeColors() },
-            textinfo: "percent"
-          }], { height: 240, margin: { t: 10, l: 12, r: 12, b: 10 }, showlegend: false }));
-        } else card.append(el("p", "No scored items."));
-      }
+        y: groups.map(g => g.name),
+        x: groups.map(g => count(g, a)),
+        marker: { color: attitudeColors()[j] },
+        text: groups.map((g, k) => {
+          const n = count(g, a);
+          return n && totals[k] ? Math.round((100 * n) / totals[k]) + "%" : "";
+        }),
+        textposition: "inside",
+        insidetextanchor: "middle",
+        hovertemplate: "%{y}<br>" + a + ": %{x}<extra></extra>"
+      })), {
+        barmode: "stack",
+        xaxis: { title: { text: "Scored items" } },
+        yaxis: { automargin: true, autorange: "reversed" },
+        height: Math.max(300, groups.length * 34 + 150)
+      }));
+      panel.append(el("small", "Every pair on one axis — bar length is the number of scored items, segments are positive, neutral and negative."));
     }
+
+    if (i === 3) {
+      tasks.push(makeChart(panel, groups.map((g, j) => {
+        const values = xs.map(d => keyed[j].get(d) || []);
+        return {
+          ...data.traces.trend,
+          name: g.name,
+          x: xs,
+          y: values.map(b => avg(b.map(r => r.score).filter(v => v != null))),
+          customdata: periods.map((p, k) => [p.from, p.to, values[k].filter(r => r.score != null).length]),
+          hovertemplate: "%{fullData.name}<br>%{customdata[0]} to %{customdata[1]}<br>Mean score: %{y:.2f}<br>Scored items: %{customdata[2]}<extra></extra>",
+          marker: { color: colour(j) },
+          connectgaps: false
+        };
+      }), {
+        xaxis: bucketAxis(periods, grain),
+        yaxis: { range: [-1, 1], title: { text: "Mean score" } }
+      }));
+    }
+
     if (i === 4) {
-      for (const g of groups) {
+      for (const g of companyGroups) {
         panel.append(el("h3", g.name));
         wordCloud(panel, g.rows);
       }
     }
+
     if (i === 5) {
-      for (const g of groups) {
+      for (const g of companyGroups) {
         panel.append(el("h3", g.name));
         for (const a of attitudes) {
           const ranking = r => (a === "positive" ? -r.score : a === "negative" ? r.score : Math.abs(r.score));

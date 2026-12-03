@@ -1326,14 +1326,6 @@ main.page {
   background: var(--chip);
 }
 
-.piegrid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-  gap: 10px;
-  margin-top: 14px;
-}
-.piegrid h3 { margin: 0 0 2px }
-
 .words { display: block; max-width: 100%; height: auto }
 
 .sample {

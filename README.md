@@ -62,6 +62,8 @@ A mention is recognised in two places, and the two lists are deliberately differ
 
 **AI context** means the same post also carries an AI word (AI, LLM, model, benchmark, …) or a version number attached to the alias (`Gemini 3`, `Claude 4.5`). Without that rule, astrology columns, the Opus audio codec and people named Claude would be filed as AI coverage.
 
+Media tagging applies the same idea at build time: when a company's only evidence is an ambiguous search term (`gemini`, `gemma`, `sora`, `claude`, `opus`, `sonnet`, `haiku`, `dalle`), the headline and body must also carry AI vocabulary, otherwise the tag is dropped. That removes the Gemini crypto exchange, horoscope columns and other namesakes that a full-text search returns.
+
 Deliberate exclusions:
 
 - bare **ByteDance** is not a media term: corporate ByteDance coverage is mostly TikTok, not ByteDance Seed's models.

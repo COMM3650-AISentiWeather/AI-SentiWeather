@@ -161,6 +161,11 @@ _AI_CONTEXT_RE = re.compile(
 )
 
 
+def has_ai_context(text: str) -> bool:
+    """True when ``text`` carries enough AI vocabulary to disambiguate an alias."""
+    return bool(text and _AI_CONTEXT_RE.search(text))
+
+
 def find_companies(primary: str, context: str = "") -> list[str]:
     """Return target company keys mentioned in ``primary``.
 

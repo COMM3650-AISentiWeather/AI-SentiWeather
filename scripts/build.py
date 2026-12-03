@@ -30,11 +30,16 @@ from project import (
     coverage_starts,
     read_rows,
 )
-from forum_common import find_companies
+from forum_common import find_companies, has_ai_context
 from bbc import canonical_path
 
 STOP = set(
     """the and for not that this was with you your they their them there then were had has have are out who what when from will would shall should could about how into more than over can been but his her she our just some any its may say says said which these those also get use using used like very all new one two did does after why before other only even much most both it's it's""".split()
+)
+# Search terms that are ordinary words outside AI coverage; a company found
+# only through one of these needs corroborating AI vocabulary in the text.
+AMBIGUOUS_TERMS = frozenset(
+    {"gemini", "gemma", "sora", "claude", "opus", "sonnet", "haiku", "dalle", "dall-e"}
 )
 WORD = re.compile(r"(?i)\b[a-z][a-z'-]{2,24}\b")
 
@@ -51,10 +56,12 @@ def load_media(p):
     folder = STATE / MEDIA[p]
     matches = collections.defaultdict(set)
     terms = collections.defaultdict(set)
+    company_terms = collections.defaultdict(lambda: collections.defaultdict(set))
     for m in read_rows(folder / f"{p}_query_matches.csv"):
         if m["company"] in COMPANY:
             matches[m["id"]].add(m["company"])
             terms[m["id"]].add(m["query_term"])
+            company_terms[m["id"]][m["company"]].add(m["query_term"])
     unique = {}
     for r in read_rows(folder / f"{p}_articles.csv"):
         key = r["id"]
@@ -68,12 +75,15 @@ def load_media(p):
                 **r,
                 "tags": set(),
                 "terms": set(),
+                "company_terms": {},
                 "unknown": set(COMPANY),
                 "channels": set(),
             }
         old = unique[key]
         old["tags"].update(tags)
         old["terms"].update(terms[r["id"]])
+        for company, hits in company_terms[r["id"]].items():
+            old["company_terms"].setdefault(company, set()).update(hits)
         old["unknown"].difference_update(
             c for c in COMPANY if r.get(c) in {"0", "1"} or c in tags
         )
@@ -113,7 +123,17 @@ def record(r, analyzer, cutoff):
         return
     title, body = r["title"], r["body"]
     if p in MEDIA:
-        tags = [COMPANY[c] for c in KEYWORDS if c in r["tags"]]
+        prose = title + "\n" + body
+        tags = []
+        for c in KEYWORDS:
+            if c not in r["tags"]:
+                continue
+            hits = r.get("company_terms", {}).get(c, set())
+            # "Gemini" is also an exchange and a star sign, "Sora" a name: when
+            # such a term is the only evidence, the text has to look like AI.
+            if hits and hits <= AMBIGUOUS_TERMS and not has_ai_context(prose):
+                continue
+            tags.append(COMPANY[c])
         unknown = [COMPANY[c] for c in KEYWORDS if c in r["unknown"]]
         content = title
     else:

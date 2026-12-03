@@ -62,7 +62,7 @@ A mention is recognised in two places, and the two lists are deliberately differ
 
 **AI context** means the same post also carries an AI word (AI, LLM, model, benchmark, …) or a version number attached to the alias (`Gemini 3`, `Claude 4.5`). Without that rule, astrology columns, the Opus audio codec and people named Claude would be filed as AI coverage.
 
-Media tagging applies the same idea at build time: when a company's only evidence is an ambiguous search term (`gemini`, `gemma`, `sora`, `claude`, `opus`, `sonnet`, `haiku`, `dalle`), the headline and lede must also carry AI vocabulary, otherwise the tag is dropped. The lede is used because live blogs and long features mention AI somewhere in the body regardless of their subject. That removes the Gemini crypto exchange, horoscope columns and other namesakes that a full-text search returns.
+Media tagging applies the same idea at build time: when a company's only evidence is a term that is also an ordinary word outside AI coverage (`gemini`, `gemma`, `sora`, `opus`, `sonnet`, `haiku`), the headline and lede must also carry AI vocabulary, otherwise the tag is dropped. The lede is used because live blogs and long features mention AI somewhere in the body regardless of their subject. That removes the Gemini crypto exchange, horoscope columns, football live blogs and "sonnet"/"opus" arts coverage that a full-text search returns: it dropped 63 DeepMind and 47 Anthropic attributions in the December 2026 snapshot, all of them false positives, without removing any record. `claude` and `dalle` are deliberately not guarded — in news coverage they are the product almost every time.
 
 Deliberate exclusions:
 

@@ -25,8 +25,8 @@
 <link rel="icon" href="./icons/brand.svg" type="image/svg+xml">
 <link rel="icon" href="./icons/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
-<link rel="stylesheet" href="./style.css?v=20261206d">
-<script defer src="./app.js?v=20261206d"></script>
+<link rel="stylesheet" href="./style.css?v=20261206f">
+<script defer src="./app.js?v=20261206f"></script>
 </head>
 
 <body data-page="guide">
@@ -60,42 +60,76 @@
 
     <h3>Home — the daily mood</h3>
     <dl>
-      <dt>The card</dt>
-      <dd>The gauge shows the average sentiment of the selected day, week or month: <strong>−1</strong> is fully negative, <strong>+1</strong> fully positive. The big number is that average and the word under it is the band it falls in.</dd>
+      <dt>Gauge</dt>
+      <dd>The arc runs from <strong>−1</strong> (fully negative) to <strong>+1</strong> (fully positive). The needle points at the average of the selected window; the small dot in its pivot takes the colour of the current band.</dd>
+      <dt>Number &amp; label</dt>
+      <dd>The big number is the average score of the window and the word under it is the band it falls in: <strong>positive</strong> at +0.05 or above, <strong>negative</strong> at −0.05 or below, <strong>neutral</strong> in between.</dd>
       <dt>Window</dt>
-      <dd><strong>1 day / 7 days / 30 days</strong> switch the length of the window. <strong>‹ ›</strong> or the date field move the end date. <strong>Latest</strong> returns to the newest snapshot.</dd>
+      <dd><strong>1 day / 7 days / 30 days</strong> change the length of the window. <strong>‹ ›</strong> step by one window, the date field jumps to any day, and <strong>Latest</strong> returns to the newest snapshot. Every change re-renders the gauge and the strip.</dd>
       <dt>Timeline strip</dt>
-      <dd>Each dot is one day. Drag or scroll it sideways to travel through the collected period, or click a day to move the window there.</dd>
-      <dt>Day / night</dt>
-      <dd>The sun–moon button in the header switches theme; the choice is remembered.</dd>
+      <dd>Each dot is one day. The shaded band is the active window and the ringed dot is its end. <strong>Drag the strip sideways</strong>, scroll with the wheel or trackpad, or <strong>click a day</strong> to move the window there. The rail underneath shows where the visible slice sits in the whole collected period.</dd>
+      <dt>Theme</dt>
+      <dd>The sun–moon button in the header switches day / night and remembers the choice on this device.</dd>
+      <dt>About / Contact</dt>
+      <dd>The two corner buttons open short dialogs: the program introduction and the project contacts.</dd>
     </dl>
 
     <h3>Explore — choose what to compare</h3>
     <dl>
-      <dt>Pick</dt>
-      <dd>Choose <strong>any number</strong> of platforms on the left and companies on the right. Every chosen platform is compared with every chosen company — there is no limit on either side.</dd>
+      <dt>Selecting</dt>
+      <dd>Click a bubble to add or remove it — selected bubbles get a tick. There is <strong>no limit on either side</strong>: every chosen platform is compared with every chosen company, so 2 platforms × 3 companies makes 6 pairs.</dd>
+      <dt>Unavailable sources</dt>
+      <dd>A greyed-out bubble has no verified collection window yet; hover it to read the reason.</dd>
       <dt>Period</dt>
-      <dd><strong>Past 7 days</strong>, <strong>Past month</strong>, <strong>Past year</strong> or a <strong>custom</strong> range inside the shared coverage window.</dd>
-      <dt>GO!</dt>
-      <dd>The sentence above the button reads the comparison back to you. Press <strong>GO!</strong> to open the report.</dd>
+      <dd><strong>Past 7 days</strong>, <strong>Past month</strong>, <strong>Past year</strong> or <strong>Custom</strong> (two date fields, limited to the shared coverage shown at the bottom of the page).</dd>
+      <dt>Preview</dt>
+      <dd>The sentence above <strong>GO!</strong> reads the comparison back to you. Press <strong>GO!</strong> to open the report.</dd>
+      <dt>Sharing</dt>
+      <dd>The report URL carries the whole selection — copy it from the address bar to share the same comparison.</dd>
     </dl>
 
     <h3>Report — read the comparison</h3>
     <dl>
       <dt>Coverage volume</dt>
-      <dd>How many items each platform · company pair produced in each period, stacked into one bar per period.</dd>
+      <dd>How many items each platform · company pair produced in each period — one stacked bar per period, one colour per pair.</dd>
       <dt>Average sentiment</dt>
-      <dd>One horizontal bar per pair, longest first. Green is above +0.05, red below −0.05, beige in between.</dd>
+      <dd>One horizontal bar per pair, sorted by score. Green is above +0.05, red below −0.05, beige in between; hover for the exact mean and the pair name.</dd>
       <dt>Sentiment distribution</dt>
-      <dd>Stacked bars showing what share of a pair&rsquo;s scored items are positive, neutral and negative.</dd>
+      <dd>Stacked bars: the share of a pair&rsquo;s scored items that are positive (green), neutral (beige) and negative (red), with percentages inside the segments.</dd>
       <dt>Sentiment over time</dt>
-      <dd>The mean score per period, one line per pair — useful for spotting a shift in tone.</dd>
-      <dt>Frequent words / Voices</dt>
-      <dd>The words that recur most in each company&rsquo;s items, and one representative quote per attitude.</dd>
-      <dt>Toolbar</dt>
-      <dd><strong>Group by</strong> Day / Week / Month, <strong>Content</strong> all items or posts vs comments, <strong>Visible sections</strong> to hide panels, and <strong>PDF / PNG / CSV</strong> to export (CSV is the underlying items).</dd>
+      <dd>The mean score per period, one line per pair — the quickest way to spot a shift in tone.</dd>
+      <dt>Frequent words</dt>
+      <dd>The words that recur most in each company&rsquo;s items; size follows frequency.</dd>
+      <dt>Voices in the sample</dt>
+      <dd>One representative quote per attitude (positive / neutral / negative) with a link to the original when one exists.</dd>
     </dl>
-    <p class="note">Tip: hover any chart for the exact values, and use <strong>Save chart PNG</strong> under a chart to export just that chart.</p>
+
+    <h3>Chart gestures — these work on every chart</h3>
+    <dl>
+      <dt>Hover</dt>
+      <dd>A tooltip shows the exact values under the pointer — period, count, mean score, pair name.</dd>
+      <dt>Left-drag a box</dt>
+      <dd>Hold the left mouse button and drag a rectangle across a chart to <strong>zoom into that region</strong>; both axes zoom, so you can inspect a short date range or a narrow score band.</dd>
+      <dt>Double-click</dt>
+      <dd>Double-click anywhere on a chart to <strong>reset it</strong> to the full view.</dd>
+      <dt>Legend</dt>
+      <dd>Click a legend entry to hide or show that series; click it again to bring it back.</dd>
+      <dt>Save chart PNG</dt>
+      <dd>The small button under each chart exports just that chart as an image.</dd>
+    </dl>
+
+    <h3>Report toolbar</h3>
+    <dl>
+      <dt>Visible sections</dt>
+      <dd>Show or hide individual panels; charts are re-drawn when the set changes.</dd>
+      <dt>Group by</dt>
+      <dd><strong>Day</strong>, <strong>Week</strong> (Monday–Sunday) or <strong>Month</strong>. Periods cut off by the selected dates are marked with <strong>*</strong>.</dd>
+      <dt>Content</dt>
+      <dd>All items, only posts &amp; articles, or only comments.</dd>
+      <dt>Export</dt>
+      <dd><strong>PDF</strong> opens the print dialog, <strong>PNG</strong> saves the whole report and <strong>CSV</strong> downloads the filtered items behind the charts.</dd>
+    </dl>
+    <p class="note">Tip: changing <strong>Group by</strong>, <strong>Content</strong> or <strong>Visible sections</strong> re-draws every chart, so any zoom you made resets. Zoom is per chart and is not carried into the exports — export first if you want the zoomed view.</p>
   </section>
 
   <section class="panel guide-section" data-reveal data-anim="rise" style="--d:260ms">

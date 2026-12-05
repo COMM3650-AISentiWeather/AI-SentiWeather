@@ -1605,6 +1605,8 @@ function initTheme() {
 async function init() {
   initTheme();
   startUpdateCountdown();
+  /* the guide is static: no snapshot needed */
+  if (PAGE === "guide") return;
   const res = await fetch("./dashboard.json", { cache: "no-store" });
   if (!res.ok) throw new Error("Snapshot unavailable");
   data = await res.json();

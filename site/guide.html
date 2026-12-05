@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#f6f7f1">
+<meta name="color-scheme" content="light dark">
+<title>User guide · AI Sentiweather</title>
+<meta name="description" content="How to read AI Sentiweather and how its data is collected and scored.">
+<script>
+  document.documentElement.classList.add("js-anim");
+  setTimeout(function () {
+    document.querySelectorAll("[data-reveal]").forEach(function (el) { el.classList.add("is-in"); });
+  }, 2500);
+</script>
+<script>
+  (function () {
+    var saved = null;
+    try { saved = localStorage.getItem("theme"); } catch (e) {}
+    var dark = saved ? saved === "dark"
+      : !!(window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
+    document.documentElement.setAttribute("data-theme", dark ? "dark" : "light");
+  })();
+</script>
+<link rel="icon" href="./icons/brand.svg" type="image/svg+xml">
+<link rel="icon" href="./icons/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+<link rel="stylesheet" href="./style.css?v=20261206d">
+<script defer src="./app.js?v=20261206d"></script>
+</head>
+
+<body data-page="guide">
+
+<div class="aurora" aria-hidden="true"><span class="orb orb-a"></span><span class="orb orb-b"></span><span class="orb orb-c"></span></div>
+
+<header class="site-head">
+<a class="brand" href="./index.html"><img class="brand-mark" src="./icons/brand.svg" alt="" width="30" height="30"> AI Sentiweather</a>
+  <nav aria-label="Main">
+    <button class="theme-toggle" id="themeToggle" type="button" aria-label="Switch to night mode" title="Switch to night mode">
+      <svg class="t-sun" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4.1"/><path d="M12 2.4v2.3M12 19.3v2.3M2.4 12h2.3M19.3 12h2.3M5.2 5.2l1.6 1.6M17.2 17.2l1.6 1.6M18.8 5.2l-1.6 1.6M6.8 17.2l-1.6 1.6"/></svg>
+      <svg class="t-moon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20.4 14.8A8.6 8.6 0 0 1 9.2 3.6a8.6 8.6 0 1 0 11.2 11.2z"/></svg>
+    </button>
+    <a href="./index.html">Home</a>
+    <a href="start.html">Explore</a>
+    <a href="report.html">Report</a>
+    <a href="guide.html" aria-current="page">Guide</a>
+    <a href="https://github.com/COMM3650-AISentiWeather/AI-SentiWeather" target="_blank" rel="noopener noreferrer">GitHub</a>
+  </nav>
+</header>
+
+<main class="page guide">
+  <section class="intro" data-reveal data-anim="rise" style="--d:60ms">
+    <div class="kicker">User guide</div>
+    <h1>How to use AI Sentiweather.</h1>
+    <p>A short tour of the three pages, then a plain-language note on where the numbers come from and what they can&rsquo;t tell you.</p>
+  </section>
+
+  <section class="panel guide-section" data-reveal data-anim="rise" style="--d:160ms">
+    <h2><span class="guide-step">01</span> Using the site</h2>
+
+    <h3>Home — the daily mood</h3>
+    <dl>
+      <dt>The card</dt>
+      <dd>The gauge shows the average sentiment of the selected day, week or month: <strong>−1</strong> is fully negative, <strong>+1</strong> fully positive. The big number is that average and the word under it is the band it falls in.</dd>
+      <dt>Window</dt>
+      <dd><strong>1 day / 7 days / 30 days</strong> switch the length of the window. <strong>‹ ›</strong> or the date field move the end date. <strong>Latest</strong> returns to the newest snapshot.</dd>
+      <dt>Timeline strip</dt>
+      <dd>Each dot is one day. Drag or scroll it sideways to travel through the collected period, or click a day to move the window there.</dd>
+      <dt>Day / night</dt>
+      <dd>The sun–moon button in the header switches theme; the choice is remembered.</dd>
+    </dl>
+
+    <h3>Explore — choose what to compare</h3>
+    <dl>
+      <dt>Pick</dt>
+      <dd>Choose <strong>any number</strong> of platforms on the left and companies on the right. Every chosen platform is compared with every chosen company — there is no limit on either side.</dd>
+      <dt>Period</dt>
+      <dd><strong>Past 7 days</strong>, <strong>Past month</strong>, <strong>Past year</strong> or a <strong>custom</strong> range inside the shared coverage window.</dd>
+      <dt>GO!</dt>
+      <dd>The sentence above the button reads the comparison back to you. Press <strong>GO!</strong> to open the report.</dd>
+    </dl>
+
+    <h3>Report — read the comparison</h3>
+    <dl>
+      <dt>Coverage volume</dt>
+      <dd>How many items each platform · company pair produced in each period, stacked into one bar per period.</dd>
+      <dt>Average sentiment</dt>
+      <dd>One horizontal bar per pair, longest first. Green is above +0.05, red below −0.05, beige in between.</dd>
+      <dt>Sentiment distribution</dt>
+      <dd>Stacked bars showing what share of a pair&rsquo;s scored items are positive, neutral and negative.</dd>
+      <dt>Sentiment over time</dt>
+      <dd>The mean score per period, one line per pair — useful for spotting a shift in tone.</dd>
+      <dt>Frequent words / Voices</dt>
+      <dd>The words that recur most in each company&rsquo;s items, and one representative quote per attitude.</dd>
+      <dt>Toolbar</dt>
+      <dd><strong>Group by</strong> Day / Week / Month, <strong>Content</strong> all items or posts vs comments, <strong>Visible sections</strong> to hide panels, and <strong>PDF / PNG / CSV</strong> to export (CSV is the underlying items).</dd>
+    </dl>
+    <p class="note">Tip: hover any chart for the exact values, and use <strong>Save chart PNG</strong> under a chart to export just that chart.</p>
+  </section>
+
+  <section class="panel guide-section" data-reveal data-anim="rise" style="--d:260ms">
+    <h2><span class="guide-step">02</span> Methodology</h2>
+
+    <h3>Where the data comes from</h3>
+    <ul>
+      <li><strong>News outlets</strong> — The New York Times, The Guardian and BBC: headlines and short standfirsts.</li>
+      <li><strong>Online communities</strong> — Hacker News, Reddit and Bluesky: post titles, comments and replies.</li>
+      <li>Five AI companies are tracked: OpenAI, Anthropic, Google DeepMind, DeepSeek and ByteDance Seed.</li>
+    </ul>
+
+    <h3>How items are collected</h3>
+    <ul>
+      <li>A scheduled job on GitHub Actions runs once a day, shortly after <strong>00:05 Hong Kong time (UTC+8)</strong>, pulls new items from each source&rsquo;s public search or API, keeps the ones that mention the five companies and saves them.</li>
+      <li>Every snapshot is then rebuilt into this site. GitHub runs scheduled jobs on a best-effort basis — a run can start hours late or be skipped — so the site always shows <strong>the last completed snapshot</strong>, and the next successful run catches up.</li>
+      <li>API rate limits can shorten a day&rsquo;s coverage. The strip and the date fields always reflect what was actually collected.</li>
+    </ul>
+
+    <h3>How sentiment is scored</h3>
+    <ul>
+      <li>Each item&rsquo;s text is scored with <strong>VADER</strong>, a lexicon-based sentiment model for English, producing a compound score from −1 to +1.</li>
+      <li>Items are banded as <strong>positive</strong> (≥ +0.05), <strong>negative</strong> (≤ −0.05) or <strong>neutral</strong> (in between). The gauge uses the same bands.</li>
+      <li>Text that is mostly non-Latin is counted but left <strong>unscored</strong>, so counts and shares can disagree slightly.</li>
+    </ul>
+
+    <h3>What the numbers can and cannot tell you</h3>
+    <ul>
+      <li>A lexicon model reads words, not meaning: <strong>sarcasm, irony and context are missed</strong>, and a headline is scored the same way as a long comment.</li>
+      <li>These are estimates of <em>tone in the text</em>, not a survey of public opinion.</li>
+      <li>Sources are not equally large — a day of BBC headlines is a much smaller sample than a day of Reddit discussion — so compare shares and trends as much as raw counts.</li>
+      <li>One item can mention several companies, so a post about OpenAI and Anthropic counts in both pairs; pair counts therefore overlap.</li>
+      <li>Coverage windows and collection times differ per source, and scheduled runs can be delayed or skipped.</li>
+    </ul>
+  </section>
+</main>
+
+</body>
+</html>

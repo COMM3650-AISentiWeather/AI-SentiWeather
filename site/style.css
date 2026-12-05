@@ -1358,6 +1358,8 @@ main.page {
   border-radius: 22px;
   padding: 0;
   max-width: 440px;
+  max-height: min(86vh, 780px);
+  overflow: auto;
   color: var(--ink);
   background: var(--glass-bg);
   backdrop-filter: blur(30px) saturate(170%);
@@ -1369,6 +1371,52 @@ main.page {
 .dialog h2 { font: normal 1.55rem/1.2 var(--serif); margin: 0 0 .5em }
 .dialog p { color: var(--muted); line-height: 1.6; margin: .45em 0 }
 .dialog .tiny { font-size: .76rem; opacity: .7 }
+
+/* two entry points out of the About dialog */
+.about-links {
+  margin: .2em 0 1.1em;
+  border-top: 1px solid var(--line);
+}
+
+.about-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  padding: 13px 2px;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: none;
+  color: var(--ink);
+  font: 500 1rem/1.3 var(--sans);
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+  transition: color .2s ease, padding-left .2s ease;
+}
+
+.about-link:hover { color: var(--ai-deep); padding-left: 6px }
+.about-link:focus-visible { outline: 2px solid var(--ai); outline-offset: 3px; border-radius: 6px }
+
+.about-link-label { flex: 1 1 auto }
+.about-link-note { color: var(--muted); font-weight: 400 }
+.about-chev { color: var(--muted); font-size: .95em; transition: transform .25s ease }
+
+.about-link[aria-expanded="true"] .about-chev { transform: rotate(180deg) }
+
+.about-intro {
+  padding: 2px 2px 12px;
+  border-bottom: 1px solid var(--line);
+}
+
+.about-intro p { margin: .55em 0 }
+
+.dialog[open] .about-intro { animation: about-open calc(.28s * var(--speed)) ease both }
+@keyframes about-open {
+  from { opacity: 0; transform: translateY(-4px) }
+  to { opacity: 1; transform: none }
+}
 .dialog .close {
   margin-top: 16px;
   border: 1px solid var(--line);

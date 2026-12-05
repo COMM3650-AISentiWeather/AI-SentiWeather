@@ -25,8 +25,8 @@
 <link rel="icon" href="./icons/brand.svg" type="image/svg+xml">
 <link rel="icon" href="./icons/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
-<link rel="stylesheet" href="./style.css?v=20261203">
-<script defer src="./app.js?v=20261203"></script>
+<link rel="stylesheet" href="./style.css?v=20261206">
+<script defer src="./app.js?v=20261206"></script>
 </head>
 <body data-page="home">
 
@@ -175,8 +175,20 @@
 <dialog class="dialog" id="aboutDialog">
   <div class="body">
     <h2>About the program</h2>
-    <p>AI Sentiweather follows five AI companies — OpenAI, Anthropic, Google DeepMind, DeepSeek and ByteDance Seed — across news outlets (The New York Times, The Guardian, BBC) and online communities (Hacker News, Reddit, Bluesky).</p>
-    <p>Every day a scheduled job on GitHub Actions collects new items, scores their tone and republishes this site. GitHub can start that job hours late or skip a day; the site then keeps the last completed snapshot, and the next successful run catches up. Forum figures are samples; media figures use headlines and short excerpts.</p>
+    <div class="about-links">
+      <button class="about-link" id="aboutIntro" type="button" aria-expanded="false" aria-controls="aboutIntroBody">
+        <span class="about-link-label">Project introduction</span>
+        <span class="about-chev" aria-hidden="true">⌄</span>
+      </button>
+      <div class="about-intro" id="aboutIntroBody" hidden>
+        <p>AI Sentiweather follows five AI companies — OpenAI, Anthropic, Google DeepMind, DeepSeek and ByteDance Seed — across news outlets (The New York Times, The Guardian, BBC) and online communities (Hacker News, Reddit, Bluesky).</p>
+        <p>Every day a scheduled job on GitHub Actions collects new items, scores their tone and republishes this site. GitHub can start that job hours late or skip a day; the site then keeps the last completed snapshot, and the next successful run catches up. Forum figures are samples; media figures use headlines and short excerpts.</p>
+      </div>
+      <a class="about-link" href="./files/project-setup.docx" download="project-setup.docx">
+        <span class="about-link-label">Project setup <span class="about-link-note">(AI prompt)</span></span>
+        <span class="about-chev" aria-hidden="true">↓</span>
+      </a>
+    </div>
     <button class="close" type="button">Close</button>
   </div>
 </dialog>

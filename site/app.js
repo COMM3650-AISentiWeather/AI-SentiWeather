@@ -763,6 +763,16 @@ function initHome() {
       if (e.target === dlg) dlg.close();
     });
   }
+  /* About: expand the introduction in place, the setup link downloads the docx */
+  const intro = $("aboutIntro");
+  const introBody = $("aboutIntroBody");
+  if (intro && introBody) {
+    intro.onclick = () => {
+      const open = intro.getAttribute("aria-expanded") !== "true";
+      intro.setAttribute("aria-expanded", open ? "true" : "false");
+      introBody.hidden = !open;
+    };
+  }
 }
 
 /* ------------------------------------------------------------------ *

@@ -8,7 +8,7 @@ AI Sentiweather is a COMM3650 project by Kelly and Fufu. It explores how selecte
 
 The project follows OpenAI, Anthropic, Google DeepMind, DeepSeek and ByteDance Seed across The New York Times, The Guardian, BBC, Hacker News, Reddit and Bluesky. BBC discovery combines Media Cloud and official RSS feeds. Forum data is sampled; it does not represent every post or every user on a platform.
 
-On the homepage, explore the sentiment timeline and recent sentiment. Select **Get Started** to choose a time period and either one platform with up to three companies or one company with up to three platforms. The report shows volume, sentiment, sentiment over time, frequent words and selected examples. Report sections can be hidden, and the available export controls provide PDF, PNG and CSV output.
+On the homepage, explore the sentiment timeline and recent sentiment. Select **Get Started** to choose a time period and any combination of platforms and companies. The report shows volume, sentiment, sentiment over time, frequent words and selected examples. Report sections can be hidden, and the available export controls provide PDF, PNG and CSV output.
 
 The project aims to collect data from **1 October 2026**, in Hong Kong time (UTC+8). The date picker uses the verified coverage shared by the selected sources. A source's available dates may be shorter when collection is incomplete; BBC date-only records are included after their day is complete. Each update covers the previous day through **23:59 HKT**; the daily workflow is scheduled for **00:05 HKT**. Publication follows after collection completes and may be delayed.
 

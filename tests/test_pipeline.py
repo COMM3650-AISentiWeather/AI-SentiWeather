@@ -145,10 +145,96 @@ class PipelineTests(unittest.TestCase):
         post = dict(
             id="test",
             title="Claude works great",
-            subreddit="ClaudeAI",
+            subreddit="ArtificialInteligence",
             created_utc=project.START.timestamp(),
         )
         self.assertIn("anthropic", forum_api._reddit_post_row(post)["companies"])
+        broad = {**post, "id": "broad", "subreddit": "Futurology"}
+        self.assertIsNone(forum_api._reddit_post_row(broad))
+        legacy = {**post, "id": "legacy", "subreddit": "ClaudeAI"}
+        self.assertIsNone(forum_api._reddit_post_row(legacy))
+
+    def test_build_reddit_fallback_uses_current_ai_subreddits(self):
+        analyzer = SentimentIntensityAnalyzer()
+        cutoff = project.START + timedelta(days=2)
+        base = dict(
+            id="reddit_1",
+            platform="reddit",
+            content_type="post",
+            published_at=project.iso(project.START + timedelta(hours=1)),
+            title="Claude works great",
+            body="",
+            companies="",
+            text_scope="title_only",
+        )
+        ai_sub = build.record(
+            {**base, "url": "https://www.reddit.com/r/ArtificialInteligence/comments/1/"},
+            analyzer,
+            cutoff,
+        )
+        self.assertEqual(ai_sub["companies"], ["anthropic"])
+        broad_sub = build.record(
+            {**base, "url": "https://www.reddit.com/r/Futurology/comments/1/"},
+            analyzer,
+            cutoff,
+        )
+        self.assertEqual(broad_sub["companies"], [])
+
+    def test_build_repairs_mojibake_strips_urls_and_skips_non_english_latin(self):
+        analyzer = SentimentIntensityAnalyzer()
+        cutoff = project.START + timedelta(days=2)
+        bbc_item = dict(
+            id="bbc_m",
+            platform="bbc",
+            content_type="article",
+            published_date="2026-10-01",
+            title="UK to invest Â£100m in AI Biosecurity Lab",
+            body="",
+            url="https://www.bbc.com/news/articles/moji",
+            tags={"OpenAI"},
+            terms=set(),
+            company_terms={"OpenAI": {'"openai" OR "sora"'}},
+            channels={"mediacloud"},
+            unknown=set(),
+        )
+        rec = build.record(bbc_item, analyzer, cutoff)
+        self.assertEqual(rec["title"], "UK to invest £100m in AI Biosecurity Lab")
+
+        bbc_false_pos = {
+            **bbc_item,
+            "id": "bbc_fp",
+            "title": "Gemini horoscope predicts a calm week ahead",
+            "tags": {"DeepMind"},
+            "company_terms": {"DeepMind": {'"deepmind" OR "gemini" OR "gemma"'}},
+        }
+        self.assertEqual(build.record(bbc_false_pos, analyzer, cutoff)["companies"], [])
+
+        url_post = dict(
+            id="reddit_u",
+            platform="reddit",
+            content_type="post",
+            published_at=project.iso(project.START + timedelta(hours=1)),
+            title="OpenAI update https://example.com/news/openai",
+            body="See www.example.org/details for benchmarks",
+            url="https://www.reddit.com/r/artificial/comments/u/",
+            companies="openai",
+            text_scope="full",
+        )
+        terms = dict(build.record(url_post, analyzer, cutoff)["terms"])
+        self.assertNotIn("https", terms)
+        self.assertNotIn("com", terms)
+        self.assertNotIn("www", terms)
+        self.assertIn("benchmarks", terms)
+
+        german_post = {
+            **url_post,
+            "id": "reddit_de",
+            "title": "Wir sind am Arsch und das ist nicht gut für uns",
+            "body": "OpenAI macht ein neues Modell aber ich kann nicht glauben wie schnell das wird.",
+        }
+        de_rec = build.record(german_post, analyzer, cutoff)
+        self.assertIsNone(de_rec["score"])
+        self.assertIsNone(de_rec["attitude"])
 
 
 class MediaCheckpointTests(unittest.TestCase):

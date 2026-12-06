@@ -16,7 +16,7 @@ import sys
 from pathlib import Path
 
 from project import STATE, read_rows, write_rows
-from forum_common import find_companies
+from forum_common import find_companies, reddit_ai_context
 
 FALLBACK_FIELDS = (
     "id source_type platform content_type published_at collected_at "
@@ -37,7 +37,12 @@ def main() -> int:
     for row in rows:
         old = [c for c in (row.get("companies") or "").split("|") if c]
         text = ((row.get("title") or "") + " " + (row.get("body") or "")).strip()
-        fresh = find_companies(text)
+        context = (
+            reddit_ai_context(url=row.get("url") or "")
+            if row.get("platform") == "reddit"
+            else ""
+        )
+        fresh = find_companies(text, context)
         merged = old + [c for c in fresh if c not in old]
         if merged != old:
             row["companies"] = "|".join(merged)

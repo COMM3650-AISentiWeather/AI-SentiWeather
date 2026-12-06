@@ -30,11 +30,11 @@ from project import (
     coverage_starts,
     read_rows,
 )
-from forum_common import find_companies, has_ai_context
+from forum_common import find_companies, has_ai_context, reddit_ai_context
 from bbc import canonical_path
 
 STOP = set(
-    """the and for not that this was with you your they their them there then were had has have are out who what when from will would shall should could about how into more than over can been but his her she our just some any its may say says said which these those also get use using used like very all new one two did does after why before other only even much most both it's it's""".split()
+    """the and for not that this was with you your they their them there then were had has have are out who what when from will would shall should could about how into more than over can been but his her she our just some any its may say says said which these those also get use using used like very all new one two did does after why before other only even much most both it's http https www com""".split()
 )
 # Search terms that are ordinary words outside AI coverage; a company found
 # only through one of these needs corroborating AI vocabulary in the text.
@@ -42,6 +42,46 @@ STOP = set(
 # every time, and guarding them cost 123 correct Anthropic articles.
 AMBIGUOUS_TERMS = frozenset({"gemini", "gemma", "sora", "opus", "sonnet", "haiku"})
 WORD = re.compile(r"(?i)\b[a-z][a-z'-]{2,24}\b")
+URL_RE = re.compile(r"(?i)(?:https?://\S+|\bwww\.\S+)")
+MOJIBAKE_RE = re.compile(r"Â[£€©®°±·»«]|Ã[\x80-\xbf]|â€[™“”–—…]")
+LATIN_WORD_RE = re.compile(r"[A-Za-zÀ-ÖØ-öø-ÿ']+")
+NON_ENGLISH_STOP = frozenset(
+    """der das und ist nicht sind ein eine einen einer ich wir sie mit auf für von dem den auch aber noch nur kann haben wird werden sehr dass wenn oder nach über bei zum zur wie
+    het een niet zijn voor met dat aan ook maar nog wel naar door bij uit wat als omdat heeft wordt kunnen moeten alleen meer veel deze dit
+    une est pour dans pas qui avec sur tout mais comme sont cette aux vous nous elle ils elles être fait aussi très peut sans donc chez
+    los las una que del pero como más está todo esta este esto muy puede sobre entre desde hasta también cuando donde porque aunque
+    não com uma você isso mais pelo pela""".split()
+)
+ENGLISH_STOP = frozenset(
+    """the and that this with for from are was were have has had not but you your they their will would could should about into what when which there been just some more than then also only very after before because while where here most such both each other these those""".split()
+)
+
+
+def fix_mojibake(value):
+    """Repair UTF-8 text that was decoded as Latin-1 by an upstream feed."""
+    if not value or not MOJIBAKE_RE.search(value):
+        return value
+    try:
+        return value.encode("latin-1").decode("utf-8")
+    except UnicodeError:
+        return value
+
+
+def is_scorable_english(text, *, check_latin_language=False):
+    """True when text is predominantly English Latin script suitable for VADER."""
+    clean = URL_RE.sub(" ", text or "")
+    alpha = sum(ch.isalpha() for ch in clean)
+    latin = sum(ch.isalpha() and ch.isascii() for ch in clean)
+    if latin < 2 or latin < 0.65 * alpha:
+        return False
+    if check_latin_language:
+        words = [w.lower() for w in LATIN_WORD_RE.findall(clean)]
+        if len(words) >= 5:
+            non_en = sum(1 for w in words if w in NON_ENGLISH_STOP)
+            en = sum(1 for w in words if w in ENGLISH_STOP)
+            if non_en >= 2 and non_en > en * 2:
+                return False
+    return True
 
 
 def public_url(value):
@@ -121,7 +161,7 @@ def record(r, analyzer, cutoff):
         return
     if date < START.astimezone(HK).date().isoformat():
         return
-    title, body = r["title"], r["body"]
+    title, body = fix_mojibake(r["title"]), fix_mojibake(r["body"])
     if p in MEDIA:
         # Judge the lede, not the whole body: live blogs and long features always
         # mention AI somewhere, which is what let a football live blog through.
@@ -135,28 +175,30 @@ def record(r, analyzer, cutoff):
             # such a term is the only evidence, the text has to look like AI.
             if hits and hits <= AMBIGUOUS_TERMS and not has_ai_context(prose):
                 continue
+            ambiguous_for_company = set(KEYWORDS.get(c, ())) & AMBIGUOUS_TERMS
+            if (
+                hits
+                and all(" OR " in term for term in hits)
+                and ambiguous_for_company
+                and any(
+                    re.search(rf"(?i)\b{re.escape(t)}\b", prose)
+                    for t in ambiguous_for_company
+                )
+                and not has_ai_context(prose)
+            ):
+                continue
             tags.append(COMPANY[c])
         unknown = [COMPANY[c] for c in KEYWORDS if c in r["unknown"]]
         content = title
     else:
         tags = list(filter(None, r.get("companies", "").split("|"))) or find_companies(
             title + " " + body,
-            (
-                "ai"
-                if p == "reddit"
-                and re.search(
-                    r"/r/(?:chatgpt|claudeai|localllama|artificial|singularity)/",
-                    r["url"],
-                    re.I,
-                )
-                else ""
-            ),
+            reddit_ai_context(url=r["url"]) if p == "reddit" else "",
         )
         unknown = []
         content = (title + " " + body).strip()
-    # Non-Latin-dominant material remains countable, with score unavailable.
-    latin = sum(ch.isalpha() and ch.isascii() for ch in content)
-    scored = latin >= 2 and latin >= 0.65 * sum(ch.isalpha() for ch in content)
+    # Non-English material remains countable, with score unavailable.
+    scored = is_scorable_english(content, check_latin_language=p not in MEDIA)
     score = analyzer.polarity_scores(content)["compound"] if scored else None
     attitude = (
         None
@@ -165,8 +207,9 @@ def record(r, analyzer, cutoff):
             "positive" if score >= 0.05 else "negative" if score <= -0.05 else "neutral"
         )
     )
+    term_text = URL_RE.sub(" ", content)
     words = collections.Counter(
-        w.lower() for w in WORD.findall(content) if w.lower() not in STOP
+        w.lower() for w in WORD.findall(term_text) if w.lower() not in STOP
     )
     return dict(
         id=r["id"],

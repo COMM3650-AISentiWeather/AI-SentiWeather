@@ -22,6 +22,7 @@ from forum_common import (
     log,
     make_row,
     parse_iso,
+    reddit_ai_context,
     write_json,
 )
 
@@ -106,7 +107,7 @@ def _reddit_post_row(post: dict) -> dict | None:
     selftext = clean_reddit_text(post.get("selftext"))
     if selftext in ("[removed]", "[deleted]"):
         selftext = ""
-    context = "ai" if subreddit.lower() in {s.lower() for s in REDDIT_AI_SUBS} else ""
+    context = reddit_ai_context(subreddit)
     if not find_companies(f"{title}\n{selftext}", context):
         return None
     permalink = post.get("permalink") or f"/r/{subreddit}/comments/{post_id}/"

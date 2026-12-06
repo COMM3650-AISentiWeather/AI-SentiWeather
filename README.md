@@ -1,6 +1,6 @@
 # AI Sentiweather
 
-AI Sentiweather is a COMM3650 project by Kelly and Fufu. It explores how selected news outlets and online communities discuss five AI companies over time.
+AI Sentiweather is a COMM3650 project by Kelly and Fufu (Max). It explores how selected news outlets and online communities discuss five AI companies over time.
 
 **[Visit AI Sentiweather](https://comm3650-aisentiweather.github.io/AI-SentiWeather/)**
 

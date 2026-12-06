@@ -25,8 +25,8 @@
 <link rel="icon" href="./icons/brand.svg" type="image/svg+xml">
 <link rel="icon" href="./icons/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
-<link rel="stylesheet" href="./style.css?v=20261206f">
-<script defer src="./app.js?v=20261206g"></script>
+<link rel="stylesheet" href="./style.css?v=20261206l">
+<script defer src="./app.js?v=20261206m"></script>
 </head>
 
 <body data-page="guide">
@@ -52,9 +52,10 @@
   <section class="intro" data-reveal data-anim="rise" style="--d:60ms">
     <div class="kicker">User guide</div>
     <h1>How to use AI Sentiweather.</h1>
-    <p>A short tour of the three pages, then a plain-language note on where the numbers come from and what they can&rsquo;t tell you.</p>
+    <button class="guide-switch" id="guideSwitch" type="button" aria-controls="guideFull guideSimple" aria-expanded="false">Too detailed? Switch to the short version &rarr;</button>
   </section>
 
+  <div class="guide-modes" id="guideFull">
   <section class="panel guide-section" data-reveal data-anim="rise" style="--d:160ms">
     <h2><span class="guide-step">01</span> Using the site</h2>
 
@@ -130,9 +131,9 @@
       <dd><strong>PDF</strong> opens the print dialog, <strong>PNG</strong> saves the whole report and <strong>CSV</strong> downloads the filtered items behind the charts.</dd>
     </dl>
     <p class="note">Tip: changing <strong>Group by</strong>, <strong>Content</strong> or <strong>Visible sections</strong> re-draws every chart, so any zoom you made resets. Zoom is per chart and is not carried into the exports — export first if you want the zoomed view.</p>
-  </section>
+    </section>
 
-  <section class="panel guide-section" data-reveal data-anim="rise" style="--d:260ms">
+    <section class="panel guide-section" data-reveal data-anim="rise" style="--d:260ms">
     <h2><span class="guide-step">02</span> Methodology</h2>
 
     <h3>Where the data comes from</h3>
@@ -164,7 +165,29 @@
       <li>One item can mention several companies, so a post about OpenAI and Anthropic counts in both pairs; pair counts therefore overlap.</li>
       <li>Coverage windows and collection times differ per source, and scheduled runs can be delayed or skipped.</li>
     </ul>
-  </section>
+    </section>
+  </div>
+
+  <div class="guide-modes" id="guideSimple" hidden>
+    <section class="panel guide-section">
+      <h2><span class="guide-step">01</span> The short version</h2>
+      <ul class="guide-short">
+        <li><strong>Home</strong> — the card shows the mood of one day; switch between <strong>1 day / 7 days / 30 days</strong>. Drag the dotted strip sideways or click a day to move the date, and press <strong>Latest</strong> to jump back to today&rsquo;s data.</li>
+        <li><strong>Explore</strong> — click any platforms on the left and any companies on the right (there is no limit), pick a period, then press <strong>GO!</strong>.</li>
+        <li><strong>Report</strong> — each panel is one chart: coverage, average score, sentiment split, trend over time, frequent words and example quotes.</li>
+        <li><strong>On a chart</strong> — hover for exact numbers, <strong>drag a box</strong> to zoom in, <strong>double-click</strong> to reset, click a legend entry to hide a line, and use <strong>Save chart PNG</strong> to export just that chart.</li>
+        <li><strong>Toolbar</strong> — re-cut everything with <strong>Group by</strong> (day/week/month) and <strong>Content</strong>; hide panels under <strong>Visible sections</strong>; export with <strong>PDF / PNG / CSV</strong>.</li>
+      </ul>
+
+      <h3>Where the numbers come from</h3>
+      <ul class="guide-short">
+        <li><strong>Sources</strong> — headlines from The New York Times, The Guardian and BBC; posts and comments from Hacker News, Reddit and Bluesky.</li>
+        <li><strong>Collection</strong> — a scheduled job runs once a day shortly after 00:05 Hong Kong time; the site always shows the last completed snapshot.</li>
+        <li><strong>Scoring</strong> — every item gets a tone score from −1 to +1 with the VADER lexicon; +0.05 and above counts as positive, −0.05 and below as negative.</li>
+        <li><strong>Limits</strong> — scores estimate tone, not public opinion: sarcasm and context are missed, sources are different sizes, and one item can mention several companies.</li>
+      </ul>
+    </section>
+  </div>
 </main>
 
 </body>

@@ -1656,7 +1656,24 @@ async function init() {
   initTheme();
   startUpdateCountdown();
   /* the guide is static: no snapshot needed */
-  if (PAGE === "guide") return;
+  if (PAGE === "guide") {
+    const sw = $("guideSwitch");
+    const full = $("guideFull");
+    const simple = $("guideSimple");
+    if (sw && full && simple) {
+      sw.onclick = () => {
+        const showSimple = full.hidden === false;
+        full.hidden = showSimple;
+        simple.hidden = !showSimple;
+        sw.setAttribute("aria-expanded", showSimple ? "true" : "false");
+        sw.textContent = showSimple
+          ? "\u2190 Back to the detailed version"
+          : "Too detailed? Switch to the short version \u2192";
+        sw.scrollIntoView({ behavior: "smooth", block: "start" });
+      };
+    }
+    return;
+  }
   const res = await fetch("./dashboard.json", { cache: "no-store" });
   if (!res.ok) throw new Error("Snapshot unavailable");
   data = await res.json();

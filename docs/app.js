@@ -1616,9 +1616,9 @@ async function init() {
         full.hidden = showSimple;
         simple.hidden = !showSimple;
         sw.setAttribute("aria-expanded", showSimple ? "true" : "false");
-        sw.querySelector(".guide-switch-text").textContent = showSimple
-          ? "Back to the detailed version"
-          : "Too detailed? Switch to the short version";
+        sw.textContent = showSimple
+          ? "\u2190 Back to the detailed version"
+          : "Too detailed? Switch to the short version \u2192";
         sw.scrollIntoView({ behavior: "smooth", block: "start" });
       };
     }

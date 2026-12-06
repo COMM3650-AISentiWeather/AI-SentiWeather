@@ -1035,9 +1035,7 @@ nav a[aria-current="page"]::after {
 /* user guide */
 
 .guide-switch {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
+  display: inline-block;
   margin-top: 4px;
   padding: 0;
   border: 0;
@@ -1048,14 +1046,11 @@ nav a[aria-current="page"]::after {
   text-decoration-thickness: 1px;
   text-underline-offset: .22em;
   cursor: pointer;
-  transition: color .2s ease, gap .2s ease;
+  transition: color .2s ease;
 }
 
-.guide-switch:hover { color: var(--accent); gap: 12px }
+.guide-switch:hover { color: var(--accent) }
 .guide-switch:focus-visible { outline: 2px solid var(--ai); outline-offset: 4px; border-radius: 6px }
-
-.guide-switch-arrow { transition: transform .25s ease }
-.guide-switch[aria-expanded="true"] .guide-switch-arrow { transform: rotate(180deg) }
 
 .guide-short { margin: 8px 0 0; padding-left: 1.15em; color: var(--muted); line-height: 1.65 }
 .guide-short li { margin: .55em 0 }

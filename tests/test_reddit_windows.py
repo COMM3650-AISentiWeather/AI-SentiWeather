@@ -12,8 +12,10 @@ try:
     import certifi  # noqa: F401
 except ImportError:
     sys.modules["certifi"] = types.SimpleNamespace(where=lambda: "")
+from forum_common import REDDIT_AI_SUBS, reddit_ai_context
 from forum_sample import reddit_posts_window
 import collect
+import retag_forum
 from project import read_rows, write_rows, iso
 
 
@@ -56,6 +58,53 @@ class RedditWindowTest(unittest.TestCase):
                 self.assertFalse(collect.forums(status))
                 self.assertEqual(read_rows(raw)[0]["id"], "old")
                 self.assertFalse((raw.parent / "reddit_community_v2.json").exists())
+
+    def test_reddit_ai_context_and_retag_match_current_subreddits(self):
+        for sub in ("artificial", "singularity", "LocalLLaMA", "ArtificialInteligence"):
+            self.assertEqual(reddit_ai_context(sub), "ai")
+            self.assertEqual(reddit_ai_context(url=f"https://www.reddit.com/r/{sub}/comments/1/"), "ai")
+        for sub in ("Futurology", "ChatGPT", "ClaudeAI"):
+            self.assertEqual(reddit_ai_context(sub), "")
+            self.assertEqual(reddit_ai_context(url=f"https://www.reddit.com/r/{sub}/comments/1/"), "")
+        self.assertNotIn("ChatGPT", REDDIT_AI_SUBS)
+        self.assertNotIn("ClaudeAI", REDDIT_AI_SUBS)
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            raw = root / "Collected Data" / "forum_raw.csv"
+            rows = [
+                {
+                    "id": "reddit_ai",
+                    "source_type": "forum",
+                    "platform": "reddit",
+                    "content_type": "post",
+                    "published_at": "2026-10-02T00:00:00Z",
+                    "collected_at": "2026-10-02T00:00:00Z",
+                    "url": "https://www.reddit.com/r/ArtificialInteligence/comments/ai/",
+                    "title": "Claude works great",
+                    "body": "",
+                    "text_scope": "title_only",
+                    "companies": "",
+                },
+                {
+                    "id": "reddit_broad",
+                    "source_type": "forum",
+                    "platform": "reddit",
+                    "content_type": "post",
+                    "published_at": "2026-10-02T00:00:00Z",
+                    "collected_at": "2026-10-02T00:00:00Z",
+                    "url": "https://www.reddit.com/r/Futurology/comments/broad/",
+                    "title": "Claude works great",
+                    "body": "",
+                    "text_scope": "title_only",
+                    "companies": "",
+                },
+            ]
+            write_rows(raw, rows, list(rows[0]))
+            with patch.object(retag_forum, "STATE", root):
+                self.assertEqual(retag_forum.main(), 0)
+            after = {r["id"]: r["companies"] for r in read_rows(raw)}
+            self.assertEqual(after["reddit_ai"], "anthropic")
+            self.assertEqual(after["reddit_broad"], "")
 
 if __name__ == "__main__":
     unittest.main()

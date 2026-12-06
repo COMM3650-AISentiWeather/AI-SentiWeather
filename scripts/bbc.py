@@ -192,6 +192,19 @@ def add_source(value, source):
     return "|".join(sorted(values))
 
 
+MOJIBAKE_RE = re.compile(r"Â[£€©®°±·»«]|Ã[\x80-\xbf]|â€[™“”–—…]")
+
+
+def fix_mojibake(value):
+    """修复 Media Cloud 标题中偶发的 UTF-8 误解码为 Latin-1 的乱码。"""
+    if not value or not MOJIBAKE_RE.search(value):
+        return value
+    try:
+        return value.encode("latin-1").decode("utf-8")
+    except UnicodeError:
+        return value
+
+
 def text_only(value):
     """清理 RSS 标题或摘要中的简单 HTML 标记。"""
     value = html.unescape(value or "")
@@ -610,7 +623,9 @@ def run_bbc_collection(api_key, output_folder):
                             article["date_boundary_note"] = ""
 
                         article["title"] = (
-                            story.get("title") or article.get("title") or ""
+                            fix_mojibake(story.get("title") or "")
+                            or article.get("title")
+                            or ""
                         )
 
                         article["language"] = "en"

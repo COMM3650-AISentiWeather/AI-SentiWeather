@@ -50,7 +50,11 @@ const shortCompany = {
 
 const sections = ["Coverage volume", "Average sentiment", "Sentiment distribution", "Sentiment over time", "Frequent words", "Voices in the sample"];
 const attitudes = ["positive", "neutral", "negative"];
-const wantsDark = () => window.matchMedia("(prefers-color-scheme: dark)").matches;
+const wantsDark = () => {
+  const theme = document.documentElement.getAttribute("data-theme");
+  if (theme === "dark" || theme === "light") return theme === "dark";
+  return window.matchMedia("(prefers-color-scheme: dark)").matches;
+};
 const palette = () => (wantsDark()
   ? ["#f0885c", "#8fbdf0", "#b9a6e0", "#63d3bf", "#e2c47e", "#ef8d9a", "#9fd0f5", "#f2b39a", "#c9a7e8", "#7fd6c2", "#e8d59a", "#f0a8b4"]
   : ["#c9552f", "#4a7fb5", "#8a7aa0", "#247464", "#a98a2c", "#af5364", "#6fa6dd", "#d4603c", "#9b7fd4", "#3f8f7a", "#c9a227", "#b2485c"]);
@@ -975,12 +979,22 @@ function makeChart(parent, traces, overrides = {}) {
     };
   };
   const { xaxis: xOverride, yaxis: yOverride, ...rest } = overrides;
+  const showLegend = rest.showlegend !== false && traces.length > 1;
+  const legendRows = showLegend ? Math.ceil(traces.length / 5) : 0;
+  const bottomMargin = showLegend && traces.length > 3
+    ? Math.min(280, 68 + legendRows * 24)
+    : (rest.margin?.b ?? data.layout.margin?.b ?? 60);
+  const baseHeight = rest.height || 300;
   const layout = {
     ...data.layout,
     colorway: palette(),
-    height: 300,
     font: { ...(data.layout.font || {}), color: ink },
     ...rest,
+    height: showLegend && traces.length > 3 ? baseHeight + Math.max(0, bottomMargin - 60) : baseHeight,
+    margin: { ...(data.layout.margin || {}), ...(rest.margin || {}), b: bottomMargin },
+    legend: showLegend
+      ? { ...(data.layout.legend || {}), ...(rest.legend || {}), orientation: "h", yanchor: "top", y: traces.length > 3 ? -0.28 : -0.24 }
+      : (rest.legend || data.layout.legend),
     xaxis: axis(xOverride),
     yaxis: axis(yOverride)
   };
@@ -1310,7 +1324,8 @@ function renderReport() {
           const div = el("div", null, "sample");
           div.append(el("span", a, "tag"));
           if (r) {
-            div.append(el("p", r.excerpt), el("small", platforms[r.platform] + " · " + r.date + " · " + r.precision + " · " + r.score.toFixed(2)));
+            const precisionNote = r.precision === "date_only" ? " (date only)" : r.precision === "rss_time" ? " (RSS time)" : "";
+            div.append(el("p", r.excerpt), el("small", platforms[r.platform] + " · " + r.date + precisionNote + " · " + r.score.toFixed(2)));
             if (r.url) {
               const link = el("a", "Open original");
               link.href = r.url;
@@ -1421,9 +1436,19 @@ async function png() {
  * ------------------------------------------------------------------ */
 
 function initReport() {
-  const q = new URLSearchParams(location.search);
-  (q.get("p") || "").split(",").filter(k => platforms[k]).forEach(k => ps.add(k));
+  let q = new URLSearchParams(location.search);
+  const hasExplicit = q.has("p") || q.has("c");
+  if (!hasExplicit) {
+    try {
+      const saved = sessionStorage.getItem("lastReportQuery");
+      if (saved) q = new URLSearchParams(saved);
+    } catch (e) {}
+  }
+  const usable = Object.keys(platforms).filter(k => data.ranges[k]);
+  (q.get("p") || "").split(",").filter(k => platforms[k] && data.ranges[k]).forEach(k => ps.add(k));
   (q.get("c") || "").split(",").filter(k => companies[k]).forEach(k => cs.add(k));
+  if (!ps.size && usable.length) ps.add(usable.includes("hacker_news") ? "hacker_news" : usable[0]);
+  if (!cs.size) cs.add("openai");
   if (!ps.size || !cs.size) {
     location.replace("start.html?" + q.toString());
     return;
@@ -1432,6 +1457,24 @@ function initReport() {
   const from = q.get("from");
   const to = q.get("to");
   if (from && to) fixedWindow = [from, to];
+  if (!bounds(preset)) {
+    fixedWindow = null;
+    preset = "Past 7 days";
+  }
+  const activeDates = bounds(preset);
+  if (activeDates) {
+    const canonical = new URLSearchParams({
+      p: [...ps].join(","),
+      c: [...cs].join(","),
+      preset,
+      from: activeDates[0],
+      to: activeDates[1]
+    }).toString();
+    try { sessionStorage.setItem("lastReportQuery", "?" + canonical); } catch (e) {}
+    if (!hasExplicit && location.protocol.startsWith("http")) {
+      history.replaceState(null, "", location.pathname + "?" + canonical);
+    }
+  }
   sections.forEach((name, i) => {
     const l = el("label");
     const b = el("input");
@@ -1454,7 +1497,14 @@ function initReport() {
   });
   $("csv").onclick = csv;
   const back = $("editSelection");
-  if (back) back.href = "start.html?" + new URLSearchParams({ p: [...ps].join(","), c: [...cs].join(","), preset }).toString();
+  if (back) {
+    const backParams = new URLSearchParams({ p: [...ps].join(","), c: [...cs].join(","), preset });
+    if (activeDates) {
+      backParams.set("from", activeDates[0]);
+      backParams.set("to", activeDates[1]);
+    }
+    back.href = "start.html?" + backParams.toString();
+  }
   renderReport();
 }
 

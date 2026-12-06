@@ -98,18 +98,28 @@ SEARCH_TERMS: list[tuple[str, str]] = [
     ("字节跳动", "bytedance_seed"),
 ]
 
-# Subreddits treated as AI-discussion spaces (used to collect all recent posts
-# and as AI context for ambiguous aliases such as Claude / Gemini).
+# Subreddits treated as AI-discussion spaces (used as AI context for ambiguous
+# aliases such as Claude / Gemini / Sora). r/Futurology is intentionally
+# excluded because it covers broader topics, so ambiguous aliases there still
+# require corroborating AI vocabulary.
 REDDIT_AI_SUBS = [
     "artificial",
     "singularity",
-    "OpenAI",
-    "ChatGPT",
-    "ClaudeAI",
     "LocalLLaMA",
     "ArtificialInteligence",
-    "DeepSeek",
 ]
+_REDDIT_AI_SUBS_LOWER = frozenset(s.lower() for s in REDDIT_AI_SUBS)
+_REDDIT_SUB_URL_RE = re.compile(r"/r/([^/]+)/", re.I)
+
+
+def reddit_ai_context(subreddit: str = "", *, url: str = "") -> str:
+    """Return 'ai' when a Reddit subreddit (or post URL) is a dedicated AI space."""
+    name = (subreddit or "").strip().lower()
+    if not name and url:
+        match = _REDDIT_SUB_URL_RE.search(url)
+        if match:
+            name = match.group(1).lower()
+    return "ai" if name in _REDDIT_AI_SUBS_LOWER else ""
 # General technology subreddits: keyword search only (too many posts to scan).
 REDDIT_TECH_SUBS = []  # r/technology keyword search times out on the free archive API
 REDDIT_TECH_TERMS = [

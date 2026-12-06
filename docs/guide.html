@@ -26,7 +26,7 @@
 <link rel="icon" href="./icons/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
 <link rel="stylesheet" href="./style.css?v=20261206l">
-<script defer src="./app.js?v=20261206l"></script>
+<script defer src="./app.js?v=20261206m"></script>
 </head>
 
 <body data-page="guide">
@@ -102,7 +102,7 @@
       <dt>Frequent words</dt>
       <dd>The words that recur most in each company&rsquo;s items; size follows frequency.</dd>
       <dt>Voices in the sample</dt>
-      <dd>One representative quote per attitude (positive / neutral / negative) with a link to the original when one exists.</dd>
+      <dd>Extreme-score examples within the available sample (highest positive, closest-to-zero neutral, and lowest negative) with a link to the original when one exists — not representative quotes from an entire platform.</dd>
     </dl>
 
     <h3>Chart gestures — these work on every chart</h3>
@@ -138,7 +138,7 @@
 
     <h3>Where the data comes from</h3>
     <ul>
-      <li><strong>News outlets</strong> — The New York Times, The Guardian and BBC: headlines and short standfirsts.</li>
+      <li><strong>News outlets</strong> — The New York Times, The Guardian and BBC: headlines (used for sentiment scoring) and short standfirsts where available.</li>
       <li><strong>Online communities</strong> — Hacker News, Reddit and Bluesky: post titles, comments and replies.</li>
       <li>Five AI companies are tracked: OpenAI, Anthropic, Google DeepMind, DeepSeek and ByteDance Seed.</li>
     </ul>
@@ -152,9 +152,9 @@
 
     <h3>How sentiment is scored</h3>
     <ul>
-      <li>Each item&rsquo;s text is scored with <strong>VADER</strong>, a lexicon-based sentiment model for English, producing a compound score from −1 to +1.</li>
+      <li>Media headlines and available forum titles/text are scored with <strong>VADER</strong>, a lexicon-based sentiment model for English, producing a compound score from −1 to +1.</li>
       <li>Items are banded as <strong>positive</strong> (≥ +0.05), <strong>negative</strong> (≤ −0.05) or <strong>neutral</strong> (in between). The gauge uses the same bands.</li>
-      <li>Text that is mostly non-Latin is counted but left <strong>unscored</strong>, so counts and shares can disagree slightly.</li>
+      <li>Text that is mostly non-English or non-Latin is counted toward volume but left <strong>unscored</strong>, so counts and shares can disagree slightly.</li>
     </ul>
 
     <h3>What the numbers can and cannot tell you</h3>

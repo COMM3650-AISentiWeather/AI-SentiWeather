@@ -1,0 +1,61 @@
+import datetime as dt
+import sys
+import types
+import unittest
+import json
+import tempfile
+from unittest.mock import patch
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+try:
+    import certifi  # noqa: F401
+except ImportError:
+    sys.modules["certifi"] = types.SimpleNamespace(where=lambda: "")
+from forum_sample import reddit_posts_window
+import collect
+from project import read_rows, write_rows, iso
+
+
+class FakeClient:
+    def __init__(self, posts):
+        self.posts = posts
+
+    def get(self, path, params):
+        return [p for p in self.posts if params["after"] < p["created_utc"] < params["before"]][:100]
+
+
+class RedditWindowTest(unittest.TestCase):
+    def test_splits_saturated_windows_without_losing_boundary_posts(self):
+        posts = [{"id": str(i), "created_utc": i} for i in range(200)]
+        stats = {"requests": 0}
+        start = dt.datetime.fromtimestamp(0, dt.timezone.utc)
+        end = dt.datetime.fromtimestamp(200, dt.timezone.utc)
+        result = reddit_posts_window(FakeClient(posts), "test", start, end, stats)
+        self.assertEqual({p["id"] for p in result}, {p["id"] for p in posts})
+        self.assertGreater(stats["requests"], 1)
+
+    def test_saturated_one_second_fails_explicitly(self):
+        posts = [{"id": str(i), "created_utc": 0} for i in range(100)]
+        with self.assertRaises(RuntimeError):
+            reddit_posts_window(FakeClient(posts), "test", dt.datetime.fromtimestamp(0, dt.timezone.utc), dt.datetime.fromtimestamp(1, dt.timezone.utc), {"requests": 0})
+
+    def test_failed_replacement_preserves_old_reddit(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            raw = root / "Collected Data" / "forum_raw.csv"
+            old = {"platform": "reddit", "id": "old", "url": "https://example.com", "published_at": "2026-10-02T00:00:00Z", "collected_at": "2026-10-02T00:00:00Z"}
+            write_rows(raw, [old], "id source_type platform content_type published_at collected_at url title body text_scope companies".split())
+            cutoff = dt.datetime(2026, 10, 5, tzinfo=dt.timezone.utc)
+            def run(*args, **kwargs):
+                path = root / "scratch" / "reddit.json"
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text(json.dumps({"platform": "reddit", "window_start": iso(collect.START), "window_end": iso(cutoff), "status": "partial", "rows": []}))
+            with patch.object(collect, "STATE", root), patch.object(collect, "BACKFILL", True), patch.object(collect, "WANTED", ("reddit",)), patch.object(collect, "cutoff_time", return_value=cutoff), patch.object(collect.subprocess, "run", side_effect=run):
+                status = {}
+                self.assertFalse(collect.forums(status))
+                self.assertEqual(read_rows(raw)[0]["id"], "old")
+                self.assertFalse((raw.parent / "reddit_community_v2.json").exists())
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1034,6 +1034,35 @@ nav a[aria-current="page"]::after {
 
 /* user guide */
 
+.guide-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ai-deep);
+  font: 500 .95rem/1.4 var(--sans);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: .22em;
+  cursor: pointer;
+  transition: color .2s ease, gap .2s ease;
+}
+
+.guide-switch:hover { color: var(--accent); gap: 12px }
+.guide-switch:focus-visible { outline: 2px solid var(--ai); outline-offset: 4px; border-radius: 6px }
+
+.guide-switch-arrow { transition: transform .25s ease }
+.guide-switch[aria-expanded="true"] .guide-switch-arrow { transform: rotate(180deg) }
+
+.guide-short { margin: 8px 0 0; padding-left: 1.15em; color: var(--muted); line-height: 1.65 }
+.guide-short li { margin: .55em 0 }
+.guide-short strong { color: var(--ink) }
+
+.guide-modes { animation: about-open .3s ease both }
+
 .guide .intro { margin-bottom: clamp(18px, 3vw, 30px) }
 
 .guide-section h2 {

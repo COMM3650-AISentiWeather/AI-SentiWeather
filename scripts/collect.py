@@ -96,6 +96,7 @@ def forums(status):
     folder = STATE / "Collected Data"
     raw = folder / "forum_raw.csv"
     runs = folder / "forum_collection_runs.csv"
+    reddit_migration = folder / "reddit_community_v2.json"
     rows = {(r["platform"], r["id"]): r for r in read_rows(raw)}
     if runs.exists() and not raw.exists():
         raise ValueError(
@@ -105,6 +106,10 @@ def forums(status):
     fields = "id source_type platform content_type published_at collected_at url title body text_scope companies".split()
     for p in FORUM:
         if not selected(p):
+            continue
+        if p == "reddit" and not BACKFILL and not reddit_migration.exists():
+            print("reddit: community migration requires a successful backfill first", flush=True)
+            status[p] = "failed"
             continue
         # A backfill re-walks the project from its first day so that newly
         # added months are filled in; an ordinary run only refreshes the tail.
@@ -126,7 +131,7 @@ def forums(status):
                 [sys.executable, str(SCRIPT.with_name("forum_sample.py")), p],
                 env=env,
                 check=True,
-                timeout=2400,
+                timeout=10800 if BACKFILL and p == "reddit" else 2400,
             )
             payload = json.loads(path.read_text())
             if (
@@ -136,6 +141,14 @@ def forums(status):
             ):
                 raise ValueError("Unexpected query window")
             state = payload["status"]
+            if BACKFILL and p == "reddit":
+                if state != "ok" or not payload["rows"] or any(
+                    not row.get("id") or not row.get("url") or not row.get("published_at")
+                    or not start <= instant(row["published_at"]) < cutoff_time()
+                    for row in payload["rows"]
+                ):
+                    raise ValueError("Reddit replacement requires a successful complete backfill")
+                rows = {key: value for key, value in rows.items() if key[0] != "reddit"}
             for row in payload["rows"]:
                 if not (
                     row.get("id")
@@ -147,6 +160,8 @@ def forums(status):
                 row["collected_at"] = rows.get(k, row)["collected_at"]
                 rows[k] = row
             write_rows(raw, rows.values(), fields)
+            if BACKFILL and p == "reddit":
+                reddit_migration.write_text(json.dumps({"cutoff": iso(cutoff_time()), "version": 2}), encoding="utf-8")
         except Exception as exc:
             print(f"{p}: {type(exc).__name__}", flush=True)
             state = "failed"

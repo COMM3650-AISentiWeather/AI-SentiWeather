@@ -107,6 +107,7 @@ REDDIT_AI_SUBS = [
     "ChatGPT",
     "ClaudeAI",
     "LocalLLaMA",
+    "ArtificialInteligence",
     "DeepSeek",
 ]
 # General technology subreddits: keyword search only (too many posts to scan).

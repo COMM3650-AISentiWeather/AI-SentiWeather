@@ -37,7 +37,7 @@ from forum_api import (
 HN_STORIES_PER_TERM_MONTH = 15
 HN_COMMENTS_PER_TERM_WEEK = 3
 BSKY_PER_TERM_WEEK = 3
-REDDIT_SUBS = ["artificial", "singularity", "ChatGPT", "ClaudeAI", "LocalLLaMA"]
+REDDIT_SUBS = ["artificial", "singularity", "LocalLLaMA", "ArtificialInteligence", "Futurology"]
 REDDIT_PER_SUB_WINDOW = 12
 REDDIT_WINDOW_DAYS = 14
 
@@ -242,6 +242,23 @@ def collect_bluesky_long() -> dict:
 # ---------------------------------------------------------------------------
 # Reddit
 # ---------------------------------------------------------------------------
+def reddit_posts_window(client, subreddit, start, end, stats):
+    """Split saturated windows until each response fits; fail rather than truncate."""
+    lo, hi = int(start.timestamp()), int(end.timestamp())
+    def query(a, b):
+        # Arctic Shift treats both bounds as exclusive; represent [a, b).
+        params = {"subreddit": subreddit, "after": a - 1, "before": b,
+                  "limit": 100, "sort": "desc", "fields": REDDIT_FIELDS}
+        posts = client.get("/api/posts/search", params)
+        stats["requests"] += 1
+        if len(posts) < 100:
+            return posts
+        if b - a <= 1:
+            raise RuntimeError(f"Reddit saturated one-second window: {subreddit} {a}")
+        middle = (a + b) // 2
+        return query(a, middle) + query(middle, b)
+    return query(lo, hi)
+
 def collect_reddit_long() -> dict:
     run_at = iso_z(dt.datetime.now(UTC))
     rows: dict[str, dict] = {}
@@ -252,21 +269,12 @@ def collect_reddit_long() -> dict:
 
     for subreddit in REDDIT_SUBS:
         for seg_start, seg_end in windows:
-            params = {
-                "subreddit": subreddit,
-                "after": int(seg_start.timestamp()),
-                "before": int(seg_end.timestamp()),
-                "limit": 100,
-                "sort": "desc",
-                "fields": REDDIT_FIELDS,
-            }
             try:
-                posts = client.get("/api/posts/search", params)
+                posts = reddit_posts_window(client, subreddit, seg_start, seg_end, stats)
             except Exception as exc:  # noqa: BLE001
                 errors.append(f"reddit r/{subreddit} {seg_start:%Y-%m-%d}: {exc}")
                 log(f"Reddit long r/{subreddit} {seg_start:%Y-%m-%d} failed: {exc}")
                 continue
-            stats["requests"] += 1
             matched = []
             for post in posts:
                 row = _reddit_post_row(post)
@@ -274,6 +282,7 @@ def collect_reddit_long() -> dict:
                     matched.append(row)
             span_days = max((seg_end - seg_start).total_seconds() / 86400.0, 1.0)
             cap = max(2, round(REDDIT_PER_SUB_WINDOW * span_days / REDDIT_WINDOW_DAYS))
+            matched.sort(key=lambda row: row["published_at"])
             for row in sample_evenly(matched, cap):
                 rows[row["id"]] = row
         log(f"Reddit long r/{subreddit}: {len(rows)} rows so far")

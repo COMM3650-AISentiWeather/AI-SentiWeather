@@ -150,6 +150,25 @@
       <li>API rate limits can shorten a day&rsquo;s coverage. The strip and the date fields always reflect what was actually collected.</li>
     </ul>
 
+    <h3>Search &amp; filtering keywords</h3>
+    <ul>
+      <li><strong>News outlets</strong> are queried via the NYT Article Search API, Guardian Content API, Media Cloud and BBC official RSS using English company, leader and product names.</li>
+      <li><strong>Online communities</strong> use two different sampling paths: Hacker News and Bluesky are queried with company and product search terms, while Reddit is sampled across five broader communities (<strong>r/artificial</strong>, <strong>r/singularity</strong>, <strong>r/LocalLLaMA</strong>, <strong>r/ArtificialInteligence</strong> and <strong>r/Futurology</strong>). Every collected forum item is then filtered with company alias rules.</li>
+      <li><strong>Ambiguity &amp; context guard</strong> — ordinary words outside AI coverage (such as <em>Gemini</em>, <em>Sora</em>, <em>Claude</em>, <em>Sonnet</em>, <em>Opus</em>, <em>Haiku</em>, <em>Veo</em> or <em>Imagen</em>) require corroborating AI vocabulary (e.g. <em>AI</em>, <em>LLM</em>, <em>model</em>, <em>benchmark</em>, or a version number like <em>Gemini 3</em>). For news, this check runs on the headline and opening lede; for Reddit, the four dedicated AI subreddits supply AI context automatically while <strong>r/Futurology</strong> still requires explicit AI context. Bare <em>ByteDance</em> is excluded unless paired with <em>seed</em> so general TikTok news is not misclassified.</li>
+    </ul>
+    <dl>
+      <dt>OpenAI</dt>
+      <dd><strong>News:</strong> <em>openai</em>, <em>chatgpt</em>, <em>gpt</em>, <em>sora</em>, <em>sam altman</em>, <em>dalle</em>, <em>dall-e</em>.<br><strong>Forums:</strong> <em>openai</em>, <em>chatgpt</em>, <em>GPT</em> (with optional version such as <em>GPT-4o</em>), <em>DALL·E</em> / <em>DALLE</em>; <em>sora</em> with AI context.</dd>
+      <dt>Anthropic</dt>
+      <dd><strong>News:</strong> <em>anthropic</em>, <em>claude</em>, <em>dario amodei</em>, <em>sonnet</em>, <em>opus</em>, <em>haiku</em>.<br><strong>Forums:</strong> <em>anthropic</em>; <em>claude</em> with AI context.</dd>
+      <dt>Google DeepMind</dt>
+      <dd><strong>News:</strong> <em>deepmind</em>, <em>gemini</em>, <em>gemma</em>, <em>notebooklm</em>, <em>alphafold</em>, <em>demis hassabis</em>.<br><strong>Forums:</strong> <em>deepmind</em>, <em>notebooklm</em>, <em>alphafold</em>, <em>gemma</em>; <em>gemini</em>, <em>veo</em> and <em>imagen</em> with AI context.</dd>
+      <dt>DeepSeek</dt>
+      <dd><strong>News:</strong> <em>deepseek</em>, <em>liang wenfeng</em>.<br><strong>Forums:</strong> <em>deepseek</em>, <em>深度求索</em>.</dd>
+      <dt>ByteDance Seed</dt>
+      <dd><strong>News:</strong> <em>bytedance seed</em>, <em>doubao</em>, <em>seedance</em>, <em>seeddream</em>, <em>seedream</em>, <em>ui-tars</em>.<br><strong>Forums:</strong> <em>bytedance seed</em>, <em>seedance</em>, <em>seedream</em> / <em>seeddream</em> / <em>seed dream</em>, <em>doubao</em> / <em>豆包</em>, <em>ui-tars</em>, <em>即梦</em> / <em>即夢</em>; <em>ByteDance</em> / <em>字节跳动</em> only alongside <em>seed</em>.</dd>
+    </dl>
+
     <h3>How sentiment is scored</h3>
     <ul>
       <li>Media headlines and available forum titles/text are scored with <strong>VADER</strong>, a lexicon-based sentiment model for English, producing a compound score from −1 to +1.</li>
@@ -181,7 +200,8 @@
 
       <h3>Where the numbers come from</h3>
       <ul class="guide-short">
-        <li><strong>Sources</strong> — headlines from The New York Times, The Guardian and BBC; posts and comments from Hacker News, Reddit and Bluesky.</li>
+        <li><strong>Sources</strong> — headlines from The New York Times, The Guardian and BBC; posts and comments from Hacker News, Reddit (<em>r/artificial</em>, <em>r/singularity</em>, <em>r/LocalLLaMA</em>, <em>r/ArtificialInteligence</em>, <em>r/Futurology</em>) and Bluesky.</li>
+        <li><strong>Keywords</strong> — items are matched by company, leader and product names (such as <em>OpenAI / ChatGPT</em>, <em>Anthropic / Claude</em>, <em>DeepMind / Gemini</em>, <em>DeepSeek</em>, <em>ByteDance Seed / Doubao</em>); ambiguous words require AI context, and bare <em>ByteDance</em> is excluded.</li>
         <li><strong>Collection</strong> — a scheduled job runs once a day shortly after 00:05 Hong Kong time; the site always shows the last completed snapshot.</li>
         <li><strong>Scoring</strong> — every item gets a tone score from −1 to +1 with the VADER lexicon; +0.05 and above counts as positive, −0.05 and below as negative.</li>
         <li><strong>Limits</strong> — scores estimate tone, not public opinion: sarcasm and context are missed, sources are different sizes, and one item can mention several companies.</li>

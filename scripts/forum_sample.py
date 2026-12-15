@@ -28,6 +28,7 @@ from forum_api import (
     HN_BASE,
     REDDIT_FIELDS,
     ArcticClient,
+    ArcticTimeoutError,
     _bsky_post_row,
     _payload,
     _flatten_comment_tree,
@@ -243,13 +244,20 @@ def collect_bluesky_long() -> dict:
 # Reddit
 # ---------------------------------------------------------------------------
 def reddit_posts_window(client, subreddit, start, end, stats):
-    """Split saturated windows until each response fits; fail rather than truncate."""
+    """Split saturated or timed-out windows until each response fits; fail rather than truncate."""
     lo, hi = int(start.timestamp()), int(end.timestamp())
     def query(a, b):
         # Arctic Shift treats both bounds as exclusive; represent [a, b).
         params = {"subreddit": subreddit, "after": a - 1, "before": b,
                   "limit": 100, "sort": "desc", "fields": REDDIT_FIELDS}
-        posts = client.get("/api/posts/search", params)
+        try:
+            posts = client.get("/api/posts/search", params)
+        except ArcticTimeoutError:
+            if b - a <= 3600:
+                raise
+            middle = (a + b) // 2
+            log(f"Reddit splitting timed-out window r/{subreddit} [{a}, {b}) at {middle}")
+            return query(a, middle) + query(middle, b)
         stats["requests"] += 1
         if len(posts) < 100:
             return posts
@@ -288,13 +296,18 @@ def collect_reddit_long() -> dict:
         log(f"Reddit long r/{subreddit}: {len(rows)} rows so far")
 
     # Refresh a bounded set of comment trees for this window.
-    for post in sample_evenly(list(rows.values()), 10):
+    sampled_posts = sample_evenly(list(rows.values()), 10)
+    tree_errors: list[str] = []
+    tree_ok = 0
+    for post in sampled_posts:
         post_id = post["id"].removeprefix("reddit_")
         try:
             tree = client.get("/api/comments/tree", {"link_id": post_id, "limit": 200})
         except Exception as exc:
-            errors.append(f"thread {post_id}: {exc}")
+            tree_errors.append(f"thread {post_id}: {exc}")
+            log(f"Reddit comment tree {post_id} failed: {exc}")
             continue
+        tree_ok += 1
         selected = []
         for comment in _flatten_comment_tree(tree):
             body = clean_reddit_text(comment.get("body"))
@@ -318,6 +331,8 @@ def collect_reddit_long() -> dict:
                 )
         for row in sample_evenly(selected, 10):
             rows[row["id"]] = row
+    if sampled_posts and not tree_ok and tree_errors:
+        errors.extend(tree_errors)
 
     log(f"Reddit long done: {len(rows)} rows, errors={len(errors)}, stats={stats}")
     return _payload(

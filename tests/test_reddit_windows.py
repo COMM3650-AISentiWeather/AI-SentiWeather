@@ -12,9 +12,11 @@ try:
     import certifi  # noqa: F401
 except ImportError:
     sys.modules["certifi"] = types.SimpleNamespace(where=lambda: "")
+from forum_api import ArcticClient, ArcticTimeoutError
 from forum_common import REDDIT_AI_SUBS, reddit_ai_context
 from forum_sample import reddit_posts_window
 import collect
+import forum_api
 import retag_forum
 from project import read_rows, write_rows, iso
 
@@ -105,6 +107,54 @@ class RedditWindowTest(unittest.TestCase):
             after = {r["id"]: r["companies"] for r in read_rows(raw)}
             self.assertEqual(after["reddit_ai"], "anthropic")
             self.assertEqual(after["reddit_broad"], "")
+
+    def test_arctic_client_slows_down_and_raises_timeout_on_422(self):
+        client = ArcticClient(min_interval=3.5)
+        err = RuntimeError('reddit search HTTP 422: {"data":null,"error":"Timeout. Maybe slow down a bit"}')
+        with patch.object(forum_api, "get_json", side_effect=err), patch.object(forum_api.time, "sleep") as sleep_mock:
+            with self.assertRaises(ArcticTimeoutError):
+                client.get("/api/posts/search", {"subreddit": "LocalLLaMA"}, max_attempts=3)
+        self.assertGreater(client.min_interval, 3.5)
+        self.assertEqual(sleep_mock.call_count, 3)
+
+    def test_splits_timed_out_windows_without_losing_posts(self):
+        posts = [{"id": "a", "created_utc": 100}, {"id": "b", "created_utc": 5000}]
+
+        class FlakyClient:
+            def __init__(self):
+                self.calls = 0
+
+            def get(self, path, params):
+                self.calls += 1
+                span = params["before"] - (params["after"] + 1)
+                if span > 4000:
+                    raise ArcticTimeoutError("HTTP 422 Timeout")
+                return [p for p in posts if params["after"] < p["created_utc"] < params["before"]]
+
+        flaky = FlakyClient()
+        stats = {"requests": 0}
+        result = reddit_posts_window(
+            flaky,
+            "LocalLLaMA",
+            dt.datetime.fromtimestamp(0, dt.timezone.utc),
+            dt.datetime.fromtimestamp(7200, dt.timezone.utc),
+            stats,
+        )
+        self.assertEqual({p["id"] for p in result}, {"a", "b"})
+        self.assertGreater(flaky.calls, 1)
+
+        class AlwaysTimeoutClient:
+            def get(self, path, params):
+                raise ArcticTimeoutError("HTTP 422 Timeout")
+
+        with self.assertRaises(ArcticTimeoutError):
+            reddit_posts_window(
+                AlwaysTimeoutClient(),
+                "LocalLLaMA",
+                dt.datetime.fromtimestamp(0, dt.timezone.utc),
+                dt.datetime.fromtimestamp(3600, dt.timezone.utc),
+                {"requests": 0},
+            )
 
 if __name__ == "__main__":
     unittest.main()

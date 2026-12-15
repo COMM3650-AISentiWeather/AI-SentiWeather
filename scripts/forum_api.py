@@ -40,16 +40,33 @@ REDDIT_FIELDS = "id,title,selftext,created_utc,subreddit,num_comments,score,auth
 # ---------------------------------------------------------------------------
 # Reddit archive client
 # ---------------------------------------------------------------------------
+class ArcticTimeoutError(RuntimeError):
+    """Raised when Arctic Shift repeatedly times out or asks us to slow down."""
+
+
+_ARCTIC_THROTTLE_TOKENS = (
+    "422",
+    "429",
+    "rate",
+    "slow",
+    "too many",
+    "timeout",
+    "timed out",
+    "try again",
+)
+
+
 class ArcticClient:
     """Thin client with adaptive pacing for the free Arctic Shift archive API."""
 
     def __init__(self, min_interval: float = 3.5):
         self.min_interval = min_interval
 
-    def get(self, path: str, params: dict, max_attempts: int = 2):
+    def get(self, path: str, params: dict, max_attempts: int = 3):
         url = f"{ARCTIC_BASE}{path}?{urllib.parse.urlencode(params)}"
         last_error = ""
-        for _attempt in range(max_attempts):
+        throttled = False
+        for attempt in range(max_attempts):
             try:
                 data, headers = get_json(
                     url,
@@ -61,8 +78,17 @@ class ArcticClient:
                 raise
             except Exception as exc:  # noqa: BLE001
                 last_error = str(exc)
-                log(f"Arctic Shift request failed ({last_error}); backing off")
-                time.sleep(8)
+                low = last_error.lower()
+                if any(tok in low for tok in _ARCTIC_THROTTLE_TOKENS):
+                    throttled = True
+                    self.min_interval = min(self.min_interval + 1.5, 10.0)
+                    pause = min(12 * (attempt + 1), 45)
+                else:
+                    pause = 8
+                log(
+                    f"Arctic Shift request failed ({last_error}); sleeping {pause}s (pacing={self.min_interval:.1f}s)"
+                )
+                time.sleep(pause)
                 continue
             payload = data.get("data")
             if isinstance(payload, list):
@@ -72,29 +98,24 @@ class ArcticClient:
                 raise ValueError("Archive response has no data list")
             last_error = error
             low = error.lower()
-            if any(
-                tok in low
-                for tok in (
-                    "rate",
-                    "slow",
-                    "too many",
-                    "timeout",
-                    "timed out",
-                    "try again",
-                )
-            ):
+            if any(tok in low for tok in _ARCTIC_THROTTLE_TOKENS):
+                throttled = True
                 try:
                     pause = float(headers.get("X-RateLimit-Reset") or 10)
                 except (TypeError, ValueError):
                     pause = 10.0
                 pause = min(max(pause, 5.0) + 2.0, 180.0)
-                self.min_interval = min(self.min_interval + 1.0, 9.0)
+                self.min_interval = min(self.min_interval + 1.5, 10.0)
                 log(
                     f"Arctic Shift says '{error}'; sleeping {pause:.0f}s (pacing={self.min_interval:.1f}s)"
                 )
                 time.sleep(pause)
                 continue
             raise RuntimeError(f"Arctic Shift error: {error}")
+        if throttled:
+            raise ArcticTimeoutError(
+                f"Arctic Shift request timed out repeatedly: {last_error}"
+            )
         raise RuntimeError(f"Arctic Shift request failed repeatedly: {last_error}")
 
 
